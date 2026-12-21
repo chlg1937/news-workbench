@@ -614,6 +614,33 @@ h4.cat-open:hover .fcnt{color:#FFC170}
 /* 锁定主题的新闻在滚动屏里常驻高亮 */
 .ti.lk{background:linear-gradient(90deg,rgba(255,201,138,.12),rgba(255,201,138,0) 68%)}
 .ti.lk .no{color:#FFD9A0}
+/* ===== 视图大弹窗（科技财经 / 实时快讯 / 装备专题）：点顶栏芯片弹出，接近全屏，主区域保持原样 ===== */
+.vdlg{position:fixed;inset:0;z-index:115;display:none}
+.vdlg.on{display:block}
+.vdlg-mask{position:absolute;inset:0;background:rgba(3,9,18,.74);backdrop-filter:blur(4px);animation:vdFade .2s ease}
+.vdlg-box{position:absolute;left:50%;top:50%;width:min(1560px,calc(100vw - 44px));height:min(900px,calc(100vh - 44px));
+  transform:translate(-50%,-49%) scale(.97);opacity:0;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,rgba(10,26,44,.985),rgba(6,16,30,.985));
+  border:1px solid rgba(255,196,130,.46);border-radius:14px;
+  box-shadow:0 34px 100px rgba(0,0,0,.68),inset 0 0 0 1px rgba(255,196,130,.08);
+  animation:vdIn .26s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes vdIn{to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes vdFade{from{opacity:0}to{opacity:1}}
+.vdlg-top{flex:none;display:flex;align-items:center;gap:10px;padding:11px 16px 8px;border-bottom:1px solid rgba(150,195,225,.16);
+  background:linear-gradient(90deg,rgba(255,180,110,.10),transparent)}
+.vdlg-badge{font-size:9.6px;letter-spacing:1.6px;padding:2px 7px;border:1px solid rgba(255,196,130,.5);border-radius:3px;color:#FFD49E;flex:none}
+.vdlg-title{font-size:16px;font-weight:700;color:#FFF7EA;letter-spacing:.6px;flex:none}
+.vdlg-search{width:min(300px,28vw);height:26px;margin-left:auto;padding:0 12px;font-size:12px;color:#F2E7D3;
+  background:rgba(8,26,46,.72);border:1px solid rgba(150,195,225,.34);border-radius:13px;outline:0;font-family:inherit}
+.vdlg-search:focus{border-color:rgba(255,193,112,.72);box-shadow:0 0 0 3px rgba(255,193,112,.12)}
+.vdlg-search::placeholder{color:#8FA9BC;font-size:11.6px}
+.vdlg-x{flex:none;width:28px;height:28px;background:transparent;color:#E8D9C4;border:1px solid rgba(255,196,130,.42);border-radius:6px;font-size:19px;line-height:1;cursor:pointer;transition:color .18s,border-color .18s,background .18s}
+.vdlg-x:hover{color:#FFF6E8;border-color:rgba(255,210,150,.85);background:rgba(255,180,110,.16)}
+.vdlg-cnt{flex:none;padding:5px 16px 6px;font-size:11px;color:#C9D9E6;letter-spacing:.3px;border-bottom:1px solid rgba(150,195,225,.10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vdlg-body{flex:1;min-height:0;display:flex;padding:6px 8px 4px}
+.vdlg-body .vdgrid{flex:1;min-height:0;width:100%}
+.vdlg-foot{flex:none;padding:5px 16px 8px;font-size:10.4px;color:#9FB4C6;letter-spacing:.3px;border-top:1px solid rgba(150,195,225,.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ===== 弹层：暖月白（象牙白底 + 暖琥珀强调），与深色主界面的暖金同色系 ===== */
 /* 开合过渡：遮罩淡入 + 弹层轻缩放上浮；关闭反向播放，目录在动画结束后再撤 */
 .dlg{position:fixed;inset:0;z-index:120;opacity:0;visibility:hidden;pointer-events:none;
@@ -2310,6 +2337,21 @@ h4.cat-open:hover .fcnt{color:#FFC170}
     </div>
     <div class="art-body" id="artBody"></div>
   </div>
+  <!-- 视图大弹窗：科技财经 / 实时快讯 / 装备专题（点顶栏芯片弹出，接近全屏；主区域保持原样） -->
+  <div class="vdlg" id="viewDlg" role="dialog" aria-modal="true" aria-label="视图大窗">
+    <div class="vdlg-mask" id="vdMask"></div>
+    <div class="vdlg-box">
+      <div class="vdlg-top">
+        <span class="vdlg-badge" id="vdBadge">VIEW</span>
+        <b class="vdlg-title" id="vdTitle">视图</b>
+        <input class="vdlg-search" id="vdSearch" placeholder="本窗内关键词过滤…" title="输入即在本窗内过滤，并同步顶栏搜索词" />
+        <button type="button" class="vdlg-x" id="vdX" title="关闭（Esc）">×</button>
+      </div>
+      <div class="vdlg-cnt" id="vdCnt">—</div>
+      <div class="vdlg-body"><div class="nwgrid tfmode vdgrid" id="vdGrid"></div></div>
+      <div class="vdlg-foot" id="vdFoot">提示：点条目打开详情大弹窗 · 按 Esc / 点遮罩 / 点 × 关闭 · 实时快讯每 3 分钟自动刷新</div>
+    </div>
+  </div>
   <div class="dlg" id="dlg">
     <div class="dlg-mask"></div>
     <div class="dlg-box">
@@ -2775,6 +2817,20 @@ window.DATA.TRACKS = [
   var LIVE_CH = 'all', LIVE_LOADED = false, LIVE_LOADING = false;
   var LIVE_INTERVAL = 180000;   // 打开期间每 3 分钟自动刷新
   var LIVE_STALE = 60000;       // 回到页面 / 重新聚焦时，距上次抓取超过 60 秒就再抓一次
+  /* 视图大弹窗（科技财经 / 实时快讯 / 装备专题）：点顶栏芯片弹出接近全屏的大窗，主区域保持原样。
+     VDLG.kind = ''（关闭）/ 'tf' / 'live' / 'topic'；渲染函数按 VDLG.kind 选择目标网格（#vdGrid 或 #nwGrid）。 */
+  var VDLG = { kind: '', prevIdx: -1 };
+  var VDLG_META = {
+    tf:    { title: '科技财经', badge: 'TECH · FIN', chip: 'chipTF',    foot: '提示：点条目打开详情大弹窗（含传导链 / 观点）· 按 Esc / 点遮罩 / 点 × 关闭' },
+    live:  { title: '实时快讯', badge: 'LIVE FEED', chip: 'chipLive',  foot: '提示：官方源 + GitHub 社区源直连 · 每 3 分钟自动刷新 · 点条目读全文，可一键收进「我的收录」· Esc / 点遮罩关闭' },
+    topic: { title: '装备专题', badge: 'TOPIC',     chip: 'chipTopic', foot: '提示：国内重大创新 + 能源装备 两列聚合 · 点条目打开详情大弹窗 · Esc / 点遮罩 / 点 × 关闭' }
+  };
+  function viewDlgOpen() { var d = document.getElementById('viewDlg'); return !!(d && d.classList.contains('on')); }
+  function viewDlgGrid(kind) { return document.getElementById(VDLG.kind === kind ? 'vdGrid' : 'nwGrid'); }
+  function viewDlgCnt(kind, txt) {
+    var el = document.getElementById(VDLG.kind === kind ? 'vdCnt' : 'nwCnt');
+    if (el) el.textContent = txt;
+  }
   function tfItemHTML(k, cls) {
     var a = A[k], cls2 = cls === 'tech' ? '' : ' fin';
     return '<div class="ni" data-k="' + k + '">' +
@@ -2806,14 +2862,14 @@ window.DATA.TRACKS = [
     var capT = compact ? 10 : 15, capF = compact ? 9 : 13;
     var html = tfColHTML('tech', '科技线 · TECH', tech, q, capT) +
       tfColHTML('fin', '财经线 · FIN', fin, q, capF);
-    var grid = document.getElementById('nwGrid');
+    var grid = viewDlgGrid('tf');
     grid.classList.add('tfmode');
     grid.innerHTML = html;
     var tfTech = q ? tech.filter(function (k) { return searchScore(A[k], q) > 0; }).length : tech.length;
     var tfFin = q ? fin.filter(function (k) { return searchScore(A[k], q) > 0; }).length : fin.length;
-    document.getElementById('nwCnt').textContent = q
+    viewDlgCnt('tf', q
       ? '科技财经视图 · 「' + q + '」命中 科技 ' + tfTech + ' / 财经 ' + tfFin + ' · 已自动联网联想'
-      : '科技财经视图 · 科技 ' + tech.length + ' 条 / 财经 ' + fin.length + ' 条 / 库内 ' + ALL.length + ' · 跨板块聚合，点开看全文与传导链';
+      : '科技财经视图 · 科技 ' + tech.length + ' 条 / 财经 ' + fin.length + ' 条 / 库内 ' + ALL.length + ' · 跨板块聚合，点开看全文与传导链');
   }
   /* ---------- 装备专题视图：国内重大创新 + 能源装备 ----------
      两个方向做成同一块版面的左右两列（沿用 tfmode 两列通栏网格），不新增栏目、不挤七栏。
@@ -2862,14 +2918,14 @@ window.DATA.TRACKS = [
     var compact = window.innerHeight <= 1010;
     var html = topicColHTML('innov', '国内重大创新 · INNOVATION', innov, q, compact ? 10 : 15) +
       topicColHTML('energy', '能源装备 · ENERGY', energy, q, compact ? 9 : 13);
-    var grid = document.getElementById('nwGrid');
+    var grid = viewDlgGrid('topic');
     grid.classList.add('tfmode');
     grid.innerHTML = html;
     var hitI = q ? innov.filter(function (k) { return searchScore(A[k], q) > 0; }).length : innov.length;
     var hitE = q ? energy.filter(function (k) { return searchScore(A[k], q) > 0; }).length : energy.length;
-    document.getElementById('nwCnt').textContent = q
+    viewDlgCnt('topic', q
       ? '装备专题 · 「' + q + '」命中：国内重大创新 ' + hitI + ' / 能源装备 ' + hitE + ' 条'
-      : '装备专题 · 国内重大创新 ' + innov.length + ' 条 / 能源装备 ' + energy.length + ' 条 · 跨板块聚合，点开看全文';
+      : '装备专题 · 国内重大创新 ' + innov.length + ' 条 / 能源装备 ' + energy.length + ' 条 · 跨板块聚合，点开看全文');
   }
   /* ---------- 实时快讯视图：官方源 + GitHub 社区源直连（打开页面即抓、页面可见时自动刷新） ----------
      只读快讯层：标题/摘要/时间/链接全部来自官方源公开栏目或 GitHub 官方 API 呈现的社区仓库，仅跨源去重；
@@ -2891,7 +2947,7 @@ window.DATA.TRACKS = [
   function renderLive(q) {
     q = (q || '').trim().toLowerCase();
     CUR_Q = q;
-    var grid = document.getElementById('nwGrid');
+    var grid = viewDlgGrid('live');
     grid.classList.add('tfmode');
     var chOk = LIVE_CH === 'all' || LIVE.channels.some(function (c) { return c.id === LIVE_CH; });
     if (!chOk) LIVE_CH = 'all';
@@ -2940,9 +2996,9 @@ window.DATA.TRACKS = [
       '<div class="cnote">· 实时快讯按原标题、原时间、原链接忠实转录，仅做跨源去重，不改写、不打风险/信源等级、不计入库内条数与板块统计<br>· GitHub 条目为社区自发布信号（C 级信源）：热榜按「主题内近 7 日有提交、按星标排序」API 口径，仓库动态为开发者 release；非官方新闻事实<br>· 与库内已核编条目相互独立；正式引用前请点开条目读原文核对<br>· 读全文时可一键「＋ 收进库」进「我的收录」，与库内条目同样可检索</div>' +
       '</div>';
     grid.innerHTML = left + right;
-    document.getElementById('nwCnt').textContent = '实时快讯 · ' + (LIVE.items.length ? '官方源 + 社区源 ' + LIVE.items.length + ' 条' : '暂无数据') +
+    viewDlgCnt('live', '实时快讯 · ' + (LIVE.items.length ? '官方源 + 社区源 ' + LIVE.items.length + ' 条' : '暂无数据') +
       (LIVE.fetchedAt ? ' · 抓取于 ' + LIVE.fetchedAt : '') + (q ? ' · 关键词「' + q + '」命中 ' + list.length + ' 条' : '') +
-      ' · 自动刷新每 3 分钟（页面可见时）· 点条目读全文，可收进「我的收录」';
+      ' · 自动刷新每 3 分钟（页面可见时）· 点条目读全文，可收进「我的收录」');
   }
   function paintLiveChip() {
     var chip = document.getElementById('chipLive'), n = document.getElementById('liveN');
@@ -2953,15 +3009,16 @@ window.DATA.TRACKS = [
     else if (LIVE.err) msg = '实时快讯抓取失败：' + LIVE.err + '（点击进入视图重试）';
     chip.title = msg;
   }
+  function liveViewOn() { return LIVE_MODE || VDLG.kind === 'live'; }
   function liveLoad(force) {
     if (LIVE_LOADING) return;
     if (!force && LIVE_LOADED && Date.now() - LIVE.ts < LIVE_STALE) {
-      if (LIVE_MODE) renderLive((document.getElementById('nwSearch') || {}).value || '');
+      if (liveViewOn()) renderLive((document.getElementById('nwSearch') || {}).value || '');
       return;
     }
     LIVE_LOADING = true;
     paintLiveChip();
-    if (LIVE_MODE) renderLive((document.getElementById('nwSearch') || {}).value || '');
+    if (liveViewOn()) renderLive((document.getElementById('nwSearch') || {}).value || '');
     var ctl = new AbortController();
     var tm = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 18000);
     fetch(WEB_API + '/api/live' + (force ? '?fresh=1' : ''), { signal: ctl.signal, cache: 'no-store' })
@@ -2978,20 +3035,20 @@ window.DATA.TRACKS = [
           LIVE.err = ''; LIVE_LOADED = true; LIVE.ts = Date.now();
           LIVE.maxTs = items.reduce(function (m, it) { return Math.max(m, it.ts || 0); }, 0);
           if (!had && items.length) showToast('实时快讯已抓取 · 官方源 ' + items.length + ' 条 · 更新于 ' + LIVE.fetchedAt + '（点顶栏「实时快讯」查看）');
-          else if (freshN > 0 && !LIVE_MODE) showToast('实时快讯已更新 · 新增 ' + freshN + ' 条（' + LIVE.fetchedAt + '）· 点顶栏「实时快讯」查看');
+          else if (freshN > 0 && !liveViewOn()) showToast('实时快讯已更新 · 新增 ' + freshN + ' 条（' + LIVE.fetchedAt + '）· 点顶栏「实时快讯」查看');
         } else {
           LIVE.err = (j && j.err) || '实时快讯抓取失败';
           if (!had) { LIVE.items = []; LIVE.channels = []; LIVE.sources = (j && j.sources) || []; }
         }
         paintLiveChip();
-        if (LIVE_MODE) renderLive((document.getElementById('nwSearch') || {}).value || '');
+        if (liveViewOn()) renderLive((document.getElementById('nwSearch') || {}).value || '');
       })
       .catch(function (err) {
         clearTimeout(tm);
         LIVE_LOADING = false;
         LIVE.err = (err && err.name === 'AbortError') ? '实时抓取超时，请稍后重试' : '未连上本地联网检索服务（127.0.0.1:8756），无法抓取实时快讯';
         paintLiveChip();
-        if (LIVE_MODE) renderLive((document.getElementById('nwSearch') || {}).value || '');
+        if (liveViewOn()) renderLive((document.getElementById('nwSearch') || {}).value || '');
       });
   }
   function initLive() {
@@ -3007,12 +3064,66 @@ window.DATA.TRACKS = [
     renderNews(q);
   }
   function renderByMode(q) {
+    if (VDLG.kind) {
+      // 视图大弹窗打开中：主区照常按常规七栏渲染，弹窗内容同步重绘
+      renderNormal(q);
+      renderViewDlg((document.getElementById('nwSearch') || {}).value || q || '');
+      return;
+    }
     if (LIVE_MODE) renderLive(q);
     else if (TOPIC_MODE) renderTopic(q);
     else if (COLL_MODE) renderCollect(q);
     else if (TF_MODE) renderTF(q);
     else if (BRIEF_MODE) renderBrief(q);
     else renderNormal(q);
+  }
+  /* ---------- 视图大弹窗：打开 / 重绘 / 关闭（科技财经 / 实时快讯 / 装备专题） ---------- */
+  function renderViewDlg(q) {
+    if (VDLG.kind === 'tf') renderTF(q);
+    else if (VDLG.kind === 'live') renderLive(q);
+    else if (VDLG.kind === 'topic') renderTopic(q);
+  }
+  function openViewDlg(kind) {
+    var d = document.getElementById('viewDlg'), meta = VDLG_META[kind];
+    if (!d || !meta) return;
+    if (!VDLG.kind) {
+      var chips = document.querySelectorAll('.tb-chips a');
+      var on = document.querySelector('.tb-chips a.on');
+      VDLG.prevIdx = on ? Array.prototype.indexOf.call(chips, on) : 0;
+    }
+    VDLG.kind = kind;
+    BRIEF_MODE = false; COLL_MODE = false;
+    document.querySelectorAll('.tb-chips a').forEach(function (a) { a.classList.remove('on'); });
+    var ck = document.getElementById(meta.chip);
+    if (ck) ck.classList.add('on');
+    var t = document.getElementById('vdTitle'); if (t) t.textContent = meta.title;
+    var b = document.getElementById('vdBadge'); if (b) b.textContent = meta.badge;
+    var f = document.getElementById('vdFoot'); if (f) f.textContent = meta.foot;
+    d.classList.add('on');
+    var q = (document.getElementById('nwSearch') || {}).value || '';
+    var vs = document.getElementById('vdSearch');
+    if (vs && vs.value !== q) vs.value = q;
+    document.body.classList.add('vd-open');
+    renderViewDlg(q);
+    if (kind === 'live') liveLoad(false);
+  }
+  function closeViewDlg() {
+    var d = document.getElementById('viewDlg');
+    if (!d || !d.classList.contains('on')) return;
+    d.classList.remove('on');
+    document.body.classList.remove('vd-open');
+    VDLG.kind = '';
+    var vg = document.getElementById('vdGrid');
+    if (vg) vg.innerHTML = '';   // 清空弹窗内容，避免残留 DOM 干扰主区域的全局选择器
+    var chips = document.querySelectorAll('.tb-chips a');
+    chips.forEach(function (a) { a.classList.remove('on'); });
+    var back = chips[VDLG.prevIdx >= 0 ? VDLG.prevIdx : 0] || chips[0];
+    if (back) back.classList.add('on');
+    VDLG.prevIdx = -1;
+    // 关闭后若回到的是内嵌视图（每日简报 / 我的收录），把主区域恢复成对应视图
+    var q0 = (document.getElementById('nwSearch') || {}).value || '';
+    if (back && back.id === 'chipBrief') { BRIEF_MODE = true; renderBrief(q0); }
+    else if (back && back.id === 'chipCollect') { COLL_MODE = true; renderCollect(q0); }
   }
 
   /* ---------- 每日简报：四条主线要点 + 热点态势对比（自动生成，可导出 Markdown） ----------
@@ -4927,6 +5038,8 @@ window.DATA.TRACKS = [
 
   /* ---------- 交互绑定 ---------- */
   document.addEventListener('click', function (e) {
+    // 视图大弹窗：点 × 或遮罩关闭
+    if (e.target.closest('#vdX') || e.target.closest('.vdlg-mask')) { closeViewDlg(); return; }
     if (e.target.closest('#railUpdate')) {
       if (e.shiftKey) {
         try { localStorage.removeItem(CACHE_KEY); } catch (err) {}
@@ -4941,7 +5054,7 @@ window.DATA.TRACKS = [
     var lvTab = e.target.closest('.lvt');
     if (lvTab) {
       LIVE_CH = lvTab.getAttribute('data-lvch') || 'all';
-      if (LIVE_MODE) renderLive((document.getElementById('nwSearch') || {}).value || '');
+      if (liveViewOn()) renderLive((document.getElementById('nwSearch') || {}).value || '');
       return;
     }
     var lvItem = e.target.closest('.lvitem');
@@ -5050,24 +5163,17 @@ window.DATA.TRACKS = [
     var chip = e.target.closest('.tb-chips a');
     if (chip) {
       e.preventDefault();
+      // 「科技财经」「实时快讯」「装备专题」：弹出视图大弹窗（主区域保持原样）；再点同一芯片 = 关闭
+      if (chip.id === 'chipTF' || chip.id === 'chipLive' || chip.id === 'chipTopic') {
+        var vk = chip.id === 'chipTF' ? 'tf' : (chip.id === 'chipLive' ? 'live' : 'topic');
+        if (VDLG.kind === vk) closeViewDlg();
+        else openViewDlg(vk);
+        return;
+      }
+      if (viewDlgOpen()) closeViewDlg();
       document.querySelectorAll('.tb-chips a').forEach(function (a) { a.classList.remove('on'); });
       chip.classList.add('on');
       var label = chip.textContent.trim();
-      // 「科技财经」不是栏目高亮，而是切换到跨板块聚合视图
-      if (chip.id === 'chipTF' || label === '科技财经') {
-        TF_MODE = true; COLL_MODE = false; TOPIC_MODE = false; LIVE_MODE = false; BRIEF_MODE = false;
-        document.querySelectorAll('.nwcol').forEach(function (col) { col.classList.remove('dim', 'hl'); });
-        renderTF((document.getElementById('nwSearch') || {}).value || '');
-        return;
-      }
-      // 「实时快讯」：官方源直连快讯视图（打开即抓，每 3 分钟自动刷新）
-      if (chip.id === 'chipLive') {
-        LIVE_MODE = true; TF_MODE = false; COLL_MODE = false; TOPIC_MODE = false; BRIEF_MODE = false;
-        document.querySelectorAll('.nwcol').forEach(function (col) { col.classList.remove('dim', 'hl'); });
-        renderLive((document.getElementById('nwSearch') || {}).value || '');
-        liveLoad(false);
-        return;
-      }
       // 「每日简报」：四条主线要点 + 热点态势对比（自动生成，可导出 Markdown）
       if (chip.id === 'chipBrief') {
         BRIEF_MODE = true; TF_MODE = false; COLL_MODE = false; TOPIC_MODE = false; LIVE_MODE = false;
@@ -5080,13 +5186,6 @@ window.DATA.TRACKS = [
         COLL_MODE = true; TF_MODE = false; TOPIC_MODE = false; LIVE_MODE = false; BRIEF_MODE = false;
         document.querySelectorAll('.nwcol').forEach(function (col) { col.classList.remove('dim', 'hl'); });
         renderCollect((document.getElementById('nwSearch') || {}).value || '');
-        return;
-      }
-      // 「装备专题」：国内重大创新 + 能源装备 两列跨板块视图（不占新栏）
-      if (chip.id === 'chipTopic') {
-        TOPIC_MODE = true; TF_MODE = false; COLL_MODE = false; LIVE_MODE = false; BRIEF_MODE = false;
-        document.querySelectorAll('.nwcol').forEach(function (col) { col.classList.remove('dim', 'hl'); });
-        renderTopic((document.getElementById('nwSearch') || {}).value || '');
         return;
       }
       // 切回常规视图时恢复七栏
@@ -5107,7 +5206,13 @@ window.DATA.TRACKS = [
     var t = trackById(curTrack) || (DATA.TRACKS || [])[0];
     if (t) paintTrackNews(t, e.target.value);
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !artIsOpen()) closeDetail(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (artIsOpen()) return; // 全文阅读层在最上层，由它自己的 Esc 处理
+    var dlgEl = document.getElementById('dlg');
+    if (dlgEl && dlgEl.classList.contains('on')) { closeDetail(); return; }
+    if (viewDlgOpen()) closeViewDlg();
+  });
   /* ---------- 联网检索：调用本机服务 websearch_server.js（127.0.0.1:8756） ----------
      页面本身是静态文件，直接跨域抓资讯站会被浏览器拦截；所以由本地 Node 服务代抓、
      返回 JSON。服务没启动时面板给出启动提示，并保留外站搜索链接兜底。 */
@@ -5305,7 +5410,7 @@ window.DATA.TRACKS = [
     var q = (webInp ? webInp.value : '').trim();
     if (webLiveTimer) { clearTimeout(webLiveTimer); webLiveTimer = 0; }
     if (!q) { if (webLiveMode) closeWebPanel(); else webLiveQ = ''; return; }
-    if (LIVE_MODE) { if (webLiveMode) closeWebPanel(); return; } // 实时快讯视图内：输入只过滤快讯，回车才显式联网检索
+    if (liveViewOn()) { if (webLiveMode) closeWebPanel(); return; } // 实时快讯视图（含大弹窗）内：输入只过滤快讯，回车才显式联网检索
     if (q.length < 2) { if (webLiveMode && q !== webLiveQ) closeWebPanel(); return; } // 单字太泛，不自动联网
     if (q === webLiveQ && webLiveMode) return;
     webLiveTimer = setTimeout(function () {
@@ -5438,6 +5543,15 @@ window.DATA.TRACKS = [
   if (inp) inp.addEventListener('input', function () {
     // 搜索会重建六板块，chip 的选中/高亮状态随之清除，保持一致
     document.querySelectorAll('.tb-chips a').forEach(function (a) { a.classList.remove('on'); });
+    if (VDLG.kind) {
+      // 视图大弹窗打开中：只在本窗内过滤，主区域不动，chip 仍点亮对应视图
+      var vkChip = document.getElementById(VDLG.kind === 'tf' ? 'chipTF' : (VDLG.kind === 'live' ? 'chipLive' : 'chipTopic'));
+      if (vkChip) vkChip.classList.add('on');
+      var vs = document.getElementById('vdSearch');
+      if (vs && vs.value !== inp.value) vs.value = inp.value;
+      renderViewDlg(inp.value);
+      return;
+    }
     if (LIVE_MODE) {
       // 实时快讯视图下保持模式，只按关键词过滤快讯
       var lvChip = document.getElementById('chipLive');
@@ -5475,6 +5589,14 @@ window.DATA.TRACKS = [
     }
     var first = document.querySelector('.tb-chips a'); if (first) first.classList.add('on');
     renderNews(inp.value);
+  });
+
+  // 视图大弹窗内的关键词过滤：与顶栏搜索词同步，只重绘弹窗内容
+  var vdInp = document.getElementById('vdSearch');
+  if (vdInp) vdInp.addEventListener('input', function () {
+    var ni = document.getElementById('nwSearch');
+    if (ni && ni.value !== vdInp.value) ni.value = vdInp.value;
+    renderViewDlg(vdInp.value);
   });
 
   /* ---------- 地图视图：聚焦热点带 / 放大层（滚轮缩放 + 拖拽平移 + 点击热点） ---------- */

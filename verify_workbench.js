@@ -263,7 +263,7 @@ chk('联网结果条目可点开全文（data-i + openArticle(WEB_ITEMS[wi])）'
 chk('结果条目保留「原文↗」直达外链且不拦截', /class="web-orig"/.test(s) && /if \(e\.target\.closest\('\.web-orig'\)\) return;/.test(s));
 chk('全文层内可一键收进库（artSave → doCollectWeb）', /id="artSave"/.test(s) && /e\.target\.closest\('#artSave'\)/.test(s) && /doCollectWeb\(ai\);\s*paintArtSave\(\);/.test(s));
 chk('全文层样式在位（.art-mask / .art-box / .art-p / .art-fail）', /\.art-mask\{/.test(s) && /\.art-box\{/.test(s) && /\.art-p\{/.test(s) && /\.art-fail\{/.test(s));
-chk('Esc 优先关全文层，不连带关检索面板', /if \(artIsOpen\(\)\) \{ closeArticle\(\); return; \}/.test(s) && /if \(e\.key === 'Escape' && !artIsOpen\(\)\) closeDetail\(\);/.test(s));
+chk('Esc 优先关全文层，不连带关检索面板；详情 / 视图大弹窗按层级依次关闭', /if \(artIsOpen\(\)\) \{ closeArticle\(\); return; \}/.test(s) && /if \(artIsOpen\(\)\) return;[^\n]*\n\s*var dlgEl = document\.getElementById\('dlg'\);/.test(s) && /if \(dlgEl && dlgEl\.classList\.contains\('on'\)\) \{ closeDetail\(\); return; \}/.test(s) && /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
 chk('输入即搜浮层点外部时不因阅读层误关面板', /if \(!webLiveMode\) return;\s*if \(artIsOpen\(\)\) return;/.test(s));
 chk('全文抓取失败有降级（原因 + 摘要 + 打开原文）', /没能取到这篇的正文/.test(s) && /art-quote/.test(s) && /class="art-go"/.test(s));
 chk('我的收录条目也能读全文（coll-read）', /data-act="coll-read"/.test(s) && /act === 'coll-read'/.test(s) && /openArticle\(\{ url: cr\.url/.test(s));
@@ -373,10 +373,25 @@ chk('实时快讯条目可读全文并一键收进「我的收录」（collectLi
   /artCur\.live/.test(s) && /function collectLive\(/.test(s) && /function collectLive[\s\S]{0,1400}\/api\/collect/.test(s) &&
   /artCur\.live\)\s*\{ collectLive\(artCur\); paintArtSave\(\); return; \}/.test(s));
 chk('实时视图内输入只过滤快讯（不自动弹联网浮层），回车才联网检索',
-  /if \(LIVE_MODE\) \{ if \(webLiveMode\) closeWebPanel\(\); return; \}/.test(s) &&
+  /if \(liveViewOn\(\)\) \{ if \(webLiveMode\) closeWebPanel\(\); return; \}/.test(s) &&
   /if \(LIVE_MODE\) \{[\s\S]{0,220}renderLive\(inp\.value\);[\s\S]{0,40}return;/.test(s));
 chk('实时快讯口径提示在位（未人工核编 / 不计入库内统计）',
   /未人工核编/.test(s) && /不计入库内条数与板块统计/.test(s) && /官方源直连/.test(s));
+
+// 视图大弹窗（2026-12-21 新增）：科技财经 / 实时快讯 / 装备专题 点顶栏芯片弹出接近全屏的大窗，主区域保持原样
+chk('视图大弹窗结构在位：#viewDlg / #vdGrid 两列网格 / 标题 / 搜索 / 关闭（z-index 115，低于详情弹窗 120）',
+  /id="viewDlg"/.test(s) && /id="vdGrid"/.test(s) && /id="vdTitle"/.test(s) && /id="vdSearch"/.test(s) && /id="vdX"/.test(s) &&
+  /\.vdlg\{[^}]*position:fixed[^}]*z-index:115/.test(s) && /\.vdlg-body \.vdgrid\{[^}]*flex:1/.test(s));
+chk('视图大弹窗开关：点三个芯片弹出（不再替换主区域），再点同芯片 / × / 遮罩 / Esc 关闭',
+  /function openViewDlg\(kind\)/.test(s) && /function closeViewDlg\(\)/.test(s) &&
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipLive' \|\| chip\.id === 'chipTopic'\) \{[\s\S]{0,260}?openViewDlg\(vk\)/.test(s) &&
+  /e\.target\.closest\('#vdX'\) \|\| e\.target\.closest\('\.vdlg-mask'\)\) \{ closeViewDlg\(\); return; \}/.test(s) &&
+  /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
+chk('视图大弹窗渲染目标：renderTF / renderLive / renderTopic 按 VDLG.kind 写入 #vdGrid 与 #vdCnt',
+  /function viewDlgGrid\(kind\) \{ return document\.getElementById\(VDLG\.kind === kind \? 'vdGrid' : 'nwGrid'\); \}/.test(s) &&
+  /var grid = viewDlgGrid\('tf'\);/.test(s) && /var grid = viewDlgGrid\('live'\);/.test(s) && /var grid = viewDlgGrid\('topic'\);/.test(s));
+chk('视图大弹窗内过滤与实时刷新：vdSearch 同步顶栏搜索词只重绘弹窗；liveLoad 重绘条件含弹窗打开',
+  /vdInp\.addEventListener\('input'/.test(s) && /function liveViewOn\(\) \{ return LIVE_MODE \|\| VDLG\.kind === 'live'; \}/.test(s));
 
 // 17 地图放大改造（2026-12-18 新增）：中栏地图占满、热点清单右移、点击放大弹层
 const mapCss = (() => { const a = s.indexOf('<style'), b = s.indexOf('</style>', a); return a >= 0 && b > a ? s.slice(a, b) : ''; })();
