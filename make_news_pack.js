@@ -236,7 +236,7 @@ const version = usingInbox ? stampCN() : fallback.version;
    页面内置条目的 key 不能作为新增条目的 key 复用：refreshAll 遇到同 key 会替换正文，
    界面过去只报「新增 0 条」，正文却已换掉。生成器在此显式标出，由人工/自动化改正。
    推荐新 key 格式：u + MMDD + 序号，如 u1214a。 */
-const htmlPath = path.join(__dirname, '监测台_标题滚动版_实测版.html');
+const htmlPath = path.join(__dirname, 'index.html');
 const builtInKeys = new Set();
 if (fs.existsSync(htmlPath)) {
   const html = fs.readFileSync(htmlPath, 'utf8');

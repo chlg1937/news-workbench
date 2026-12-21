@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const HTML = path.join(__dirname, '监测台_标题滚动版_实测版.html');
+const HTML = path.join(__dirname, 'index.html');
 const s = fs.readFileSync(HTML, 'utf8');
 
 // 平衡括号扫描：取 window.DATA = {...} 主段

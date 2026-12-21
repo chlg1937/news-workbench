@@ -281,7 +281,7 @@ function appendFromLive(items, root, opts) {
   const today = new Date(Date.now() + 8 * 3600000);
   const md = String(today.getUTCMonth() + 1).padStart(2, '0') + String(today.getUTCDate()).padStart(2, '0');
   const usedKeys = new Set(Object.keys(st.items));
-  try { fs.readFileSync(path.join(__dirname, '监测台_标题滚动版_实测版.html'), 'utf8').replace(/"((?:d|m|i|g|u|p|ny)\d+[a-z0-9]?)"\s*:\s*\{/g, (m, k) => { usedKeys.add(k); return m; }); } catch (e) {}
+  try { fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/"((?:d|m|i|g|u|p|ny)\d+[a-z0-9]?)"\s*:\s*\{/g, (m, k) => { usedKeys.add(k); return m; }); } catch (e) {}
   const addedKeys = [];
   for (let i = 0; i < cands.length && addedKeys.length < limit; i++) {
     const c = cands[i];

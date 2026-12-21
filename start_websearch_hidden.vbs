@@ -1,16 +1,24 @@
 ' Silent launcher for the local news websearch service (127.0.0.1:8756)
-' Used by the Windows Startup shortcut. No console window is shown.
+' Used by an optional Windows Startup shortcut. No console window is shown.
+' Portable: project folder = folder of this script; Node.js from usual install paths / PATH.
 Option Explicit
 
-Dim base, nodeExe, healthUrl
-Dim sh, fso, http, alive
-
-base = "F:\AI\2026-12-11-11-54-57"
-nodeExe = "C:\Users\win10\.workbuddy\binaries\node\versions\22.23.4-6\node.exe"
-healthUrl = "http://127.0.0.1:8756/api/health"
+Dim base, nodeExe, healthUrl, sh, fso, http, alive
 
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
+
+base = fso.GetParentFolderName(WScript.ScriptFullName)
+healthUrl = "http://127.0.0.1:8756/api/health"
+
+Function ResolveNode()
+  Dim pf, la
+  ResolveNode = "node.exe"
+  pf = sh.ExpandEnvironmentStrings("%ProgramFiles%")
+  If fso.FileExists(pf & "\nodejs\node.exe") Then ResolveNode = pf & "\nodejs\node.exe" : Exit Function
+  la = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%")
+  If fso.FileExists(la & "\Programs\nodejs\node.exe") Then ResolveNode = la & "\Programs\nodejs\node.exe" : Exit Function
+End Function
 
 ' 1) Already running? Exit quietly (only one instance on the port).
 alive = False
@@ -26,10 +34,8 @@ Err.Clear
 On Error GoTo 0
 If alive Then WScript.Quit 0
 
-' 2) Fall back to PATH node.exe if the bundled runtime is missing.
-If Not fso.FileExists(nodeExe) Then nodeExe = "node.exe"
-
-' 3) Start hidden (0) and do not wait.
+' 2) Start hidden (0) and do not wait.
+nodeExe = ResolveNode()
 sh.CurrentDirectory = base
 sh.Run Chr(34) & nodeExe & Chr(34) & " websearch_server.js", 0, False
 WScript.Quit 0

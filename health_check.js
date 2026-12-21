@@ -13,7 +13,7 @@ const vm = require('vm');
 const { spawnSync } = require('child_process');
 
 const ROOT = __dirname;
-const HTML_FILE = path.join(ROOT, '监测台_标题滚动版_实测版.html');
+const HTML_FILE = path.join(ROOT, 'index.html');
 const OUT_FILE = path.join(ROOT, 'health_report.json');
 const API = 'http://127.0.0.1:8756';
 const CAT_NAME = { domestic: '国内', policy: '政策', military: '军事', industry: '产业', news: '要闻', geo: '地缘', tech: '科技', finance: '财经' };

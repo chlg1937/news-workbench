@@ -5,10 +5,23 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+// 浏览器路径：可用环境变量 EDGE_PATH 指定；否则在 Edge 常见安装位置里找
+function resolveEdge() {
+  if (process.env.EDGE_PATH && fs.existsSync(process.env.EDGE_PATH)) return process.env.EDGE_PATH;
+  const cands = [
+    process.env['ProgramFiles(x86)'] && path.join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe'),
+    process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Microsoft/Edge/Application/msedge.exe'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft/Edge/Application/msedge.exe'),
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
+  ].filter(Boolean);
+  for (const c of cands) if (fs.existsSync(c)) return c;
+  return 'msedge.exe';
+}
+const EDGE = resolveEdge();
 const PORT = 9331;
 const PROF = path.join(os.tmpdir(), 'edgeprof_e2e_run_' + Date.now());
-const URL = 'http://127.0.0.1:8756/';
+const URL = process.env.TEST_URL || 'http://127.0.0.1:8756/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function getJSON(url) {
