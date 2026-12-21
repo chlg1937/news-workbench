@@ -1,0 +1,126 @@
+{
+ "trend": {
+  "ts": 1797822733678,
+  "data": [
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜人工智能：morluto/rea — Reverse engineer anything, Reimagine everything. RE anything from app behavior down to native binaries. Discord: https:",
+    "url": "https://github.com/morluto/rea",
+    "time": "2026-12-21 10:46",
+    "date": "2026-12-21",
+    "ts": 1797821204000,
+    "summary": "GitHub 官方 API 口径：主题 ai 内近 7 日有提交、按星标数排序。当前 505762 stars · TypeScript。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "人工智能",
+     "repo": "morluto/rea",
+     "stars": 505762
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜人工智能：openclaw/openclaw — The AI that really does things. Any OS. Any Platform. The lobster way. 🦞",
+    "url": "https://github.com/openclaw/openclaw",
+    "time": "2026-12-21 11:08",
+    "date": "2026-12-21",
+    "ts": 1797822524000,
+    "summary": "GitHub 官方 API 口径：主题 ai 内近 7 日有提交、按星标数排序。当前 396533 stars · TypeScript。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "人工智能",
+     "repo": "openclaw/openclaw",
+     "stars": 396533
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜人工智能：obra/superpowers — An agentic skills framework & software development methodology that works.",
+    "url": "https://github.com/obra/superpowers",
+    "time": "2026-12-19 01:52",
+    "date": "2026-12-19",
+    "ts": 1797616338000,
+    "summary": "GitHub 官方 API 口径：主题 ai 内近 7 日有提交、按星标数排序。当前 341376 stars · Shell。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "人工智能",
+     "repo": "obra/superpowers",
+     "stars": 341376
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜人工智能：NousResearch/hermes-agent — The agent that grows with you",
+    "url": "https://github.com/NousResearch/hermes-agent",
+    "time": "2026-12-21 11:08",
+    "date": "2026-12-21",
+    "ts": 1797822523000,
+    "summary": "GitHub 官方 API 口径：主题 ai 内近 7 日有提交、按星标数排序。当前 274919 stars · Python。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "人工智能",
+     "repo": "NousResearch/hermes-agent",
+     "stars": 274919
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜能源电力：protontypes/open-sustainable-technology — A directory and analysis of the open source ecosystem in the areas of climate change, susta",
+    "url": "https://github.com/protontypes/open-sustainable-technology",
+    "time": "2026-12-18 16:01",
+    "date": "2026-12-18",
+    "ts": 1797580888000,
+    "summary": "GitHub 官方 API 口径：主题 energy 内近 7 日有提交、按星标数排序。当前 2595 stars。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "能源电力",
+     "repo": "protontypes/open-sustainable-technology",
+     "stars": 2595
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜能源电力：PyPSA/PyPSA — PyPSA: Python for Power System Analysis",
+    "url": "https://github.com/PyPSA/PyPSA",
+    "time": "2026-12-19 02:43",
+    "date": "2026-12-19",
+    "ts": 1797619392000,
+    "summary": "GitHub 官方 API 口径：主题 energy 内近 7 日有提交、按星标数排序。当前 2295 stars · Python。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "能源电力",
+     "repo": "PyPSA/PyPSA",
+     "stars": 2295
+    }
+   },
+   {
+    "ch": "科技",
+    "src": "GitHub 社区热榜",
+    "title": "GitHub 社区热榜｜能源电力：openremote/core — 100% open-source IoT Platform - Integrate your devices, add intelligence, build custom apps",
+    "url": "https://github.com/openremote/core",
+    "time": "2026-12-21 10:05",
+    "date": "2026-12-21",
+    "ts": 1797818714000,
+    "summary": "GitHub 官方 API 口径：主题 energy 内近 7 日有提交、按星标数排序。当前 2237 stars · Java。社区热度信号，非官方发布、非新闻事实。",
+    "_p": 8,
+    "gh": {
+     "kind": "trend",
+     "cat": "能源电力",
+     "repo": "openremote/core",
+     "stars": 2237
+    }
+   }
+  ]
+ }
+}

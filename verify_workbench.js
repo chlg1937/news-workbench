@@ -350,7 +350,7 @@ chk('实时源链接白名单校验 + 跨源去重 + 服务端缓存',
   /\['fmprc\.gov\.cn', 'mfa\.gov\.cn'\]/.test(liveSrvCode) && /\['mod\.gov\.cn'\]/.test(liveSrvCode) && /\['81\.cn'\]/.test(liveSrvCode) &&
   /seenT\.has\(tk\)/.test(liveSrvCode) && /const LIVE_TTL = /.test(liveSrvCode) && /liveCache/.test(srv));
 chk('实时抓取只读：不写库内数据 / 不碰 collected.json',
-  liveSrvCode.length > 500 && !/writeFileSync/.test(liveSrvCode) && !/news_inbox|news\.js|collected\.json/.test(liveSrvCode));
+  liveSrvCode.length > 500 && !/writeFileSync\([^)]*news/.test(liveSrvCode) && !/writeFileSync\([^)]*collected/.test(liveSrvCode) && !/news_inbox|news\.js|collected\.json/.test(liveSrvCode));
 chk('顶栏实时快讯 chip 在位且「我的收录」保持最末',
   (() => {
     const iTf = s.indexOf('id="chipTF"'), iLv = s.indexOf('id="chipLive"'), iTp = s.indexOf('id="chipTopic"'), iCo = s.indexOf('id="chipCollect"');
@@ -367,7 +367,7 @@ const liveRenderBlock = (() => { const a = s.indexOf('function liveItemHTML('), 
 chk('实时快讯只读隔离：不写入 A / K / ALL（不改库内条数与栏目统计）',
   liveRenderBlock.length > 500 && !/\bA\[/.test(liveRenderBlock) && !/\bK\[/.test(liveRenderBlock) && !/ALL(FULL)?\.push/.test(liveRenderBlock));
 chk('实时快讯条目不伪造评级（无 lvl/risk 标签，按官方源原标题/时间/来源展示）',
-  /class="lvch"/.test(liveRenderBlock) && /class="lvsrc"/.test(liveRenderBlock) && /class="lvtime"/.test(liveRenderBlock) &&
+  /class="lvch"/.test(liveRenderBlock) && /class="lvsrc'/.test(liveRenderBlock) && /class="lvtime"/.test(liveRenderBlock) &&
   !/lvCls\(|risk|RISK|tfTag/.test(liveRenderBlock));
 chk('实时快讯条目可读全文并一键收进「我的收录」（collectLive → /api/collect）',
   /artCur\.live/.test(s) && /function collectLive\(/.test(s) && /function collectLive[\s\S]{0,1400}\/api\/collect/.test(s) &&
@@ -537,8 +537,8 @@ chk('实时源扩至 10 个官方源：新增 军网战区 / 中国海警局 / �
   /function liveFetchTextGbk\(/.test(srvSrc) && /new TextDecoder\('gbk'\)/.test(srvSrc) &&
   /\{ id: 'zq', name: '中国军网·战区', fn: liveZq \}/.test(srvSrc) && /\{ id: 'ccg', name: '中国海警局', fn: liveCcg \}/.test(srvSrc) && /\{ id: 'gwytb', name: '国务院台办', fn: liveGwytb \}/.test(srvSrc));
 const liveSrcCount = (srvSrc.match(/fn: live\w+ \}/g) || []).length;
-chk('LIVE_SOURCES 共 10 源；新增频道「台海 / 海警」并入 chOrder；链接白名单含 ccg / gwytb 域名',
-  liveSrcCount === 10 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
+chk('LIVE_SOURCES 共 12 源（10 官方 + 2 GitHub 社区）；新增频道「台海 / 海警」并入 chOrder；链接白名单含 ccg / gwytb 域名',
+  liveSrcCount === 12 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
   /const chOrder = \[[^\]]*'台海', '海警'/.test(srvSrc) && /ch: '海警'/.test(srvSrc) && /ch: '台海'/.test(srvSrc), liveSrcCount + ' 源');
 chk('自动入包接纳台海 / 海警频道并定级 A 源（CH_ELIGIBLE / CH_SCORE / SRC_LVL / FRESH_HOURS_CH）',
   /const CH_ELIGIBLE = \[[^\]]*'台海', '海警'/.test(autoSrc) && /CH_SCORE = \{[^}]*海警: 58, 台海: 56/.test(autoSrc) &&
@@ -661,6 +661,40 @@ chk('关联条目实测（并入当前 news.js）：AI 突破稿首条关联为�
     if (r2.some(o => !/马杜罗/.test(A2[o.k].title))) return false;
     return r1.length >= 3 && r1.length <= 5 && r2.length >= 1 && r2.length <= 5;
   })());
+
+/* ---------- 第 23 组：GitHub 官方 API 作情报源（热榜 / 仓库动态 → 科技竞争主线） ---------- */
+chk('GitHub 社区源：走 api.github.com（网页端本机不可达），Search API 热榜 + releases 动态，缓存与限额降级齐备',
+  srvSrc.indexOf("GH_API = 'https://api.github.com'") >= 0 && /async function liveGhTrend\(\)/.test(srvSrc) && /async function liveGhReleases\(\)/.test(srvSrc) &&
+  /topic: 'ai', min: 5000/.test(srvSrc) && /topic: 'semiconductor', min: 1000/.test(srvSrc) && /topic: 'energy', min: 1000/.test(srvSrc) &&
+  /\+ ' pushed:>' \+ since/.test(srvSrc) &&
+  /\/releases\?per_page=3/.test(srvSrc) && /GH_TREND_TTL = 30 \* 60 \* 1000/.test(srvSrc) && /GH_REL_TTL = 4 \* 60 \* 60 \* 1000/.test(srvSrc) &&
+  /github_watch\.json/.test(srvSrc) && /function ghSaveSnap\(/.test(srvSrc) && /GH_NOISE_RE/.test(srvSrc) &&
+  /\{ id: 'ghtrend', name: 'GitHub 社区热榜', fn: liveGhTrend \}/.test(srvSrc) && /\{ id: 'ghrel', name: 'GitHub 仓库动态', fn: liveGhReleases \}/.test(srvSrc));
+chk('GitHub 条目如实标注：src 为社区源、ch=科技、retitle 带领域、链接仅 github.com、摘要声明非官方新闻事实',
+  /src: 'GitHub 社区热榜'/.test(srvSrc) && /src: 'GitHub 仓库动态'/.test(srvSrc) &&
+  /ch: '科技', src: 'GitHub 社区热榜'/.test(srvSrc) && /ch: '科技', src: 'GitHub 仓库动态'/.test(srvSrc) &&
+  /GitHub 社区热榜｜' \+ cfg\.cat/.test(srvSrc) && /GitHub 仓库动态｜' \+ g\.repo\.cat/.test(srvSrc) &&
+  /ghUrl\(x\.html_url, 'github\.com'\)/.test(srvSrc) && /ghUrl\(x\.html_url, 'github\.com'\)/.test(srvSrc) &&
+  /非官方发布、非新闻事实/.test(srvSrc) && /开发者自发布，非官方新闻事实/.test(srvSrc));
+chk('自动入包接纳 GitHub 社区源：定级 C、标签含 GitHub / 开源、时效窗单独放宽、snote 明示社区自发布',
+  /'GitHub 社区热榜': 'C'/.test(autoSrc) && /'GitHub 仓库动态': 'C'/.test(autoSrc) &&
+  /if \(isGh\) \{ push\('GitHub'\); push\('开源'\); \}/.test(autoSrc) &&
+  /24 \* 30\) : \(FRESH_HOURS_CH\[it\.ch\] \|\| FRESH_HOURS\)/.test(autoSrc) &&
+  /社区自发布内容，非官方新闻事实/.test(autoSrc) &&
+  (() => { const t = JSON.parse(fs.readFileSync(path.join(__dirname, 'tag_vocab.json'), 'utf8')).tags; return ['GitHub', '芯片', 'GPU', 'LLM', '能源'].every(w => t.indexOf(w) >= 0); })());
+chk('科技竞争主线：isGhSrc 让 GitHub 条目整线归入科技（tfClass）并优先进入简报科技线（briefLineOf）',
+  /function isGhSrc\(a\)/.test(s) && /if \(isGhSrc\(a\)\) return 'tech';/.test(s) &&
+  /GitHub\|开源仓库\|LLM\|GPU\|推理引擎\|社区热榜\|仓库动态/.test(s) &&
+  /GitHub 官方 API 呈现的社区热榜 \/ 开发者 release（C 级信源/.test(s));
+chk('GitHub 条目阅读层如实呈现 API 摘要而非伪造全文；自动入包对社区源加分优先入列',
+  s.indexOf('function renderGhArticle(it)') >= 0 && s.indexOf("if (/^GitHub/.test(it.src || '')) { renderGhArticle(it); return; }") >= 0 &&
+  s.indexOf('未抓网页正文') >= 0 && s.indexOf('社区自发布信号（C 级信源）') >= 0 &&
+  autoSrc.indexOf("if (/^GitHub/.test(String(it.src || ''))) score += 45;") >= 0);
+chk('实时快讯视图区分社区源：紫色来源名 + 「社区」标记；口径说明写明 C 级信源与非官方新闻事实',
+  /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
+  /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
+  s.indexOf("/^GitHub/.test(it.src || '') ? ' gh' : ''") >= 0 && /<em class="ghTag">社区<\/em>/.test(s) &&
+  /官方源 \+ 社区源 · 未人工核编/.test(s) && /C 级信源/.test(s) && /非官方新闻事实/.test(s));
 
 console.log('全库条目 ' + Object.keys(A).length + ' | 科技 ' + tech + ' | 财经 ' + fin + ' | 传导链 ' + withChain.length + ' | 脉络 ' + FRAMES.list.length);
 console.log('\n=== 通过 ' + ok.length + ' ===');

@@ -15,7 +15,7 @@
  *   GET /api/search?q=关键词[&pages=2]  → { ok, q, engine, fetchedAt, cached, items:[{title,url,src,time,snip}] }
  *   GET /api/article?url=原文链接       → { ok, title, site, time, paragraphs:[...], chars, truncated }（抓原文正文供弹窗阅读）
  *   GET /api/collected                  → { ok, count, updatedAt, items }（我的收录）
- *   GET /api/news/refresh               → 抓 10 个官方源实时快讯 → 时政/国际/军事/台海/海警/产业/应急自动入包 → 重写 news.js（页面「更新」按钮调用）
+ *   GET /api/news/refresh               → 抓 10 个官方源 + 2 个 GitHub 社区源 → 时政/国际/军事/台海/海警/产业/科技自动入包 → 重写 news.js（页面「更新」按钮调用）
  *   POST /api/collect · /api/uncollect  → 收录 / 移除（落盘 collected.json）
  *   GET /api/health                     → { ok:true, ts }
  *   GET / 或 /<文件名>                   → 托管本目录静态文件（工作台 HTML / news.js 等）
@@ -814,6 +814,184 @@ async function liveGwytb() {
   return out;
 }
 
+
+/* ---------- GitHub 社区源（官方 REST API，不依赖 token）----------
+   本机网络只能稳定访问 api.github.com（github.com 网页端超时），故：
+     · 社区热榜 = Search API「主题内近 7 日有提交、高星仓库」的 API 口径，不冒充官方 Trending 页面；
+     · 仓库动态 = releases API，重点跟踪 AI / 芯片 / 能源领域 10 个可核验仓库。
+   两类均标为社区源（非官方发布、非新闻事实），单条一事、保留原描述与原文链接。
+   缓存：热榜 30 分钟、release 2 小时，避免撞未认证 60 次/小时限额；403 时沿用上次有效缓存。 */
+const GH_API = 'https://api.github.com';
+const GH_HEADERS = {
+  'User-Agent': 'news-workbench/1.0',
+  'Accept': 'application/vnd.github+json',
+  'X-GitHub-Api-Version': '2022-11-28'
+};
+const GH_TREND_TTL = 30 * 60 * 1000;
+const GH_REL_TTL = 4 * 60 * 60 * 1000;
+const GH_REL_MAX_AGE = 30 * 24 * 3600 * 1000;
+const GH_TREND_TOPICS = [
+  { cat: '人工智能', topic: 'ai', min: 5000, max: 4 },
+  { cat: '芯片半导体', topic: 'semiconductor', min: 1000, max: 3 },
+  { cat: '能源电力', topic: 'energy', min: 1000, max: 3 }
+];
+const GH_REPOS = [
+  { full: 'vllm-project/vllm', cat: '人工智能' },
+  { full: 'huggingface/transformers', cat: '人工智能' },
+  { full: 'pytorch/pytorch', cat: '人工智能' },
+  { full: 'anthropics/claude-code', cat: '人工智能' },
+  { full: 'langchain-ai/langchain', cat: '人工智能' },
+  { full: 'triton-lang/triton', cat: '芯片半导体' },
+  { full: 'NVIDIA/cutlass', cat: '芯片半导体' },
+  { full: 'llvm/llvm-project', cat: '芯片半导体' },
+  { full: 'ROCm/rocBLAS', cat: '芯片半导体' },
+  { full: 'pvlib/pvlib-python', cat: '能源电力' },
+  { full: 'NatLabRockies/EnergyPlus', cat: '能源电力' }
+];
+// 明显与情报主题无关的噪声仓库（游戏破解 / 钱包助记词 / 许可证套利等）不入列
+const GH_NOISE_RE = /jailbreak|cheat|crack|keygen|vanitygen|btcrecover|giveaway|airdrop|porn|nsfw|enhanced fork|license hack|free tokens|auto.?clicker|wallpaper/i;
+let ghTrendCache = { ts: 0, data: null };
+const ghRelCache = {};
+const GH_SNAP_FILE = path.join(ROOT, 'github_watch.json');
+function ghLoadSnap() {
+  try { const j = JSON.parse(fs.readFileSync(GH_SNAP_FILE, 'utf8')); return j && typeof j === 'object' ? j : null; }
+  catch (e) { return null; }
+}
+function ghSaveSnap(field, data) {
+  try {
+    const old = ghLoadSnap() || {};
+    old[field] = { ts: Date.now(), data: data };
+    fs.writeFileSync(GH_SNAP_FILE, JSON.stringify(old, null, 1), 'utf8');
+  } catch (e) { /* 快照写失败不影响实时层 */ }
+}
+
+function ghFetchJson(url, timeout) {
+  return fetch(url, {
+    headers: GH_HEADERS,
+    signal: AbortSignal.timeout(timeout || 10000)
+  }).then(r => {
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  });
+}
+function ghDate(iso) {
+  if (!iso) return { date: '', time: '', ts: 0 };
+  const ms = Date.parse(iso);
+  if (!ms) return { date: '', time: '', ts: 0 };
+  return { date: fmtCST(ms).slice(0, 10), time: fmtCST(ms), ts: ms };
+}
+function ghDesc(s, n) {
+  return cleanStr(String(s || '').replace(/[\r\n]+/g, ' '), n || 220);
+}
+function ghUrl(u, host) {
+  try {
+    const x = new URL(String(u || ''));
+    if (x.hostname.toLowerCase() !== host) return '';
+    return x.href;
+  } catch (e) { return ''; }
+}
+function ghRepoQuality(x) {
+  if (!x || !x.full_name || x.fork) return false;
+  if (!x.description || x.description.length < 20 || x.description.length > 300) return false;
+  if (GH_NOISE_RE.test(x.description)) return false;
+  if (x.owner && x.owner.type !== 'Organization' && (x.stargazers_count || 0) < 5000) return false;
+  return true;
+}
+
+async function liveGhTrend() {
+  if (ghTrendCache.data && Date.now() - ghTrendCache.ts < GH_TREND_TTL) return ghTrendCache.data;
+  const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const out = [], seen = new Set();
+  let okQ = 0;
+  for (const cfg of GH_TREND_TOPICS) {
+    const q = 'topic:' + cfg.topic + ' pushed:>' + since + ' stars:>' + cfg.min;
+    const u = GH_API + '/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=10';
+    try {
+      const j = await ghFetchJson(u, 11000);
+      const list = (j && j.items) || [];
+      if (!list.length) continue;
+      okQ++;
+      let n = 0;
+      list.forEach(x => {
+        if (n >= cfg.max || !ghRepoQuality(x) || seen.has(x.full_name)) return;
+        const link = ghUrl(x.html_url, 'github.com');
+        if (!link) return;
+        seen.add(x.full_name);
+        const d = ghDate(x.pushed_at);
+        const desc = ghDesc(x.description, 190);
+        out.push({
+          ch: '科技', src: 'GitHub 社区热榜',
+          title: cleanStr('GitHub 社区热榜｜' + cfg.cat + '：' + x.full_name + ' — ' + desc, 150),
+          url: link, time: d.time, date: d.date, ts: d.ts,
+          summary: cleanStr('GitHub 官方 API 口径：主题 ' + cfg.topic + ' 内近 7 日有提交、按星标数排序。当前 ' + (x.stargazers_count || 0) + ' stars' + (x.language ? ' · ' + x.language : '') + '。社区热度信号，非官方发布、非新闻事实。', 210),
+          _p: 8, gh: { kind: 'trend', cat: cfg.cat, repo: x.full_name, stars: x.stargazers_count || 0 }
+        });
+        n++;
+      });
+    } catch (e) { /* 单主题失败不影响其余主题 */ }
+  }
+  if (!okQ) {
+    if (ghTrendCache.data) return ghTrendCache.data;   // 限额耗尽：沿用上次有效结果
+    const snap = ghLoadSnap();
+    if (snap && snap.trend && snap.trend.data && snap.trend.data.length) { ghTrendCache = { ts: Date.now(), data: snap.trend.data }; return snap.trend.data; }
+    throw new Error('GitHub Search API 不可用（未取到任何主题结果）');
+  }
+  if (!out.length && ghTrendCache.data) return ghTrendCache.data;
+  const data = out.slice(0, 10);
+  ghTrendCache = { ts: Date.now(), data: data };
+  ghSaveSnap('trend', data);
+  return data;
+}
+
+async function liveGhReleases() {
+  const now = Date.now();
+  if (!ghRelCache._ts || now - ghRelCache._ts > GH_REL_TTL) {
+    const results = await Promise.all(GH_REPOS.map(async r => {
+      try {
+        const j = await ghFetchJson(GH_API + '/repos/' + r.full + '/releases?per_page=3', 10000);
+        return Array.isArray(j) ? { repo: r, list: j } : null;
+      } catch (e) { return null; }
+    }));
+    const got = results.filter(Boolean);
+    // 全部请求失败（限额 / 网络）：保留上次结果，且立即允许下次刷新重试，不把空结果缓存 4 小时
+    if (!got.length) {
+      ghRelCache._ts = 0;
+      if (ghRelCache._data) return ghRelCache._data;
+      const snap = ghLoadSnap();
+      if (snap && snap.rel && snap.rel.data && snap.rel.data.length) { ghRelCache._ts = Date.now(); ghRelCache._data = snap.rel.data; return snap.rel.data; }
+      throw new Error('GitHub releases API 暂不可用');
+    }
+    const out = [];
+    got.forEach(g => {
+      let n = 0;
+      g.list.forEach(x => {
+        if (n >= 2 || !x || x.draft) return;
+        const d = ghDate(x.published_at || x.created_at);
+        if (!d.ts || now - d.ts > GH_REL_MAX_AGE) return;
+        const link = ghUrl(x.html_url, 'github.com');
+        if (!link) return;
+        const tag = cleanStr(x.tag_name || '', 40);
+        if (!tag) return;
+        const name = cleanStr(x.name || '', 90);
+        const body = ghDesc((x.body || '').replace(/[#*`>_\-]/g, ' '), 130);
+        out.push({
+          ch: '科技', src: 'GitHub 仓库动态',
+          title: cleanStr('GitHub 仓库动态｜' + g.repo.cat + '：' + g.repo.full + ' 发布 ' + tag + (name && name !== tag ? '（' + name + '）' : ''), 150),
+          url: link, time: d.time, date: d.date, ts: d.ts,
+          summary: cleanStr('开发者在 GitHub 发布 release（' + tag + (x.prerelease ? ' · 预发布' : '') + '）' + (body ? '：' + body : '。') + ' 仓库动态为开发者自发布，非官方新闻事实。', 220),
+          _p: 7, gh: { kind: 'release', cat: g.repo.cat, repo: g.repo.full, tag: tag }
+        });
+        n++;
+      });
+    });
+    out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    ghRelCache = { _ts: now, _data: out.slice(0, 14) };
+    ghSaveSnap('rel', ghRelCache._data);
+  }
+  if (!ghRelCache._data || !ghRelCache._data.length) throw new Error('GitHub releases 暂无近 30 日更新');
+  return ghRelCache._data;
+}
+
 const LIVE_SOURCES = [
   { id: 'cctv', name: '央视新闻', fn: liveCctv },
   { id: 'chinanews', name: '中国新闻网', fn: liveChinanews },
@@ -824,7 +1002,9 @@ const LIVE_SOURCES = [
   { id: 'mil', name: '中国军网', fn: live81 },
   { id: 'zq', name: '中国军网·战区', fn: liveZq },
   { id: 'ccg', name: '中国海警局', fn: liveCcg },
-  { id: 'gwytb', name: '国务院台办', fn: liveGwytb }
+  { id: 'gwytb', name: '国务院台办', fn: liveGwytb },
+  { id: 'ghtrend', name: 'GitHub 社区热榜', fn: liveGhTrend },
+  { id: 'ghrel', name: 'GitHub 仓库动态', fn: liveGhReleases }
 ];
 
 async function fetchLive() {
@@ -975,7 +1155,7 @@ const server = http.createServer(async (req, res) => {
     return sendJSON(res, 200, { ok: true, removed: before - collected.length, count: collected.length });
   }
 
-  /* ---------- 联网更新新闻：抓 10 个官方源 → 自动入包 → 重写 news.js（页面「更新」按钮调用） ---------- */
+  /* ---------- 联网更新新闻：抓 10 个官方源 + 2 个 GitHub 社区源 → 自动入包 → 重写 news.js（页面「更新」按钮调用） ---------- */
   if (u.pathname === '/api/news/refresh') {
     if (newsRefreshBusy) return sendJSON(res, 200, { ok: false, busy: true, err: '正在联网更新中，请稍候再试' });
     newsRefreshBusy = true;

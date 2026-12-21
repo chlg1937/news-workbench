@@ -438,6 +438,8 @@ h4.cat-open:hover .fcnt{color:#FFC170}
 .nwgrid.tfmode .lvcol .ni.lvitem:hover{background:rgba(120,200,240,.06)}
 .lvitem .m .lvch{font-style:normal;flex:none;font-size:9.4px;line-height:1.4;padding:0 5px;border-radius:9px;color:#BFE8FF;border:1px solid rgba(140,215,255,.36);background:rgba(80,160,220,.14)}
 .lvitem .m .lvsrc{flex:none;color:#8FE3C0}
+.lvitem .m .lvsrc.gh{color:#C9A6FF}
+.lvitem .m .ghTag{font-style:normal;flex:none;font-size:9.2px;line-height:1.4;padding:0 5px;border-radius:9px;color:#E0C8FF;border:1px solid rgba(190,150,240,.4);background:rgba(150,100,220,.14)}
 .lvitem .m .lvtime{flex:none;margin-left:auto;color:#F0C79A;font-variant-numeric:tabular-nums;font-size:10px}
 .nwgrid.tfmode .lvcol .lvitem h5{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.42;margin:3px 0 2px;font-size:13.4px}
 .nwgrid.tfmode .lvcol .lvitem p{-webkit-line-clamp:2;color:#BDD0DE;font-size:11.4px;line-height:1.55}
@@ -2768,7 +2770,7 @@ window.DATA.TRACKS = [
   var COLL_MODE = false;
   var TOPIC_MODE = false;
   var LIVE_MODE = false;
-  // 实时快讯：页面打开即向本机服务 /api/live 抓官方源最新快讯（只读快讯层，不进库内统计）
+  // 实时快讯：页面打开即向本机服务 /api/live 抓 10 个官方源 + 2 个 GitHub 社区源（只读快讯层，不进库内统计）
   var LIVE = { items: [], channels: [], sources: [], fetchedAt: '', ts: 0, maxTs: 0, err: '', loading: false, cached: false, dupSkipped: 0 };
   var LIVE_CH = 'all', LIVE_LOADED = false, LIVE_LOADING = false;
   var LIVE_INTERVAL = 180000;   // 打开期间每 3 分钟自动刷新
@@ -2869,8 +2871,8 @@ window.DATA.TRACKS = [
       ? '装备专题 · 「' + q + '」命中：国内重大创新 ' + hitI + ' / 能源装备 ' + hitE + ' 条'
       : '装备专题 · 国内重大创新 ' + innov.length + ' 条 / 能源装备 ' + energy.length + ' 条 · 跨板块聚合，点开看全文';
   }
-  /* ---------- 实时快讯视图：官方源直连（打开页面即抓、页面可见时自动刷新） ----------
-     只读快讯层：标题/摘要/时间/链接全部来自官方源的公开栏目，仅跨源去重；
+  /* ---------- 实时快讯视图：官方源 + GitHub 社区源直连（打开页面即抓、页面可见时自动刷新） ----------
+     只读快讯层：标题/摘要/时间/链接全部来自官方源公开栏目或 GitHub 官方 API 呈现的社区仓库，仅跨源去重；
      不改写、不打风险或信源等级、不写入 A / K / ALL，不计入库内条数与七栏统计。
      与库内已核编条目相互独立：可点开读全文，也可一键收进「我的收录」。 */
   function liveHit(it, kw) {
@@ -2879,7 +2881,8 @@ window.DATA.TRACKS = [
   }
   function liveItemHTML(it, idx) {
     return '<div class="ni lvitem" data-li="' + idx + '" title="点击读全文（可一键收进「我的收录」）">' +
-      '<div class="m"><em class="lvch">' + esc(it.ch || '快讯') + '</em><span class="lvsrc">' + esc(it.src || '') + '</span>' +
+      '<div class="m"><em class="lvch">' + esc(it.ch || '快讯') + '</em><span class="lvsrc' + (/^GitHub/.test(it.src || '') ? ' gh' : '') + '">' + esc(it.src || '') + '</span>' +
+      (/^GitHub/.test(it.src || '') ? '<em class="ghTag">社区</em>' : '') +
       '<span class="lvtime">' + esc(it.time || it.date || '时间见原文') + '</span></div>' +
       '<h5>' + esc(it.title || '（无标题）') + '</h5>' +
       (it.summary ? '<p>' + esc(it.summary) + '</p>' : '') +
@@ -2908,12 +2911,12 @@ window.DATA.TRACKS = [
       ? ((q || LIVE_CH !== 'all') ? list.length + ' / ' + LIVE.items.length : String(LIVE.items.length)) + ' 条'
       : (LIVE_LOADING ? '抓取中…' : '暂无');
     var none = LIVE_LOADING
-      ? '正在抓取官方源最新快讯…'
+      ? '正在抓取官方源与 GitHub 社区源最新快讯…'
       : (LIVE.err ? esc(LIVE.err) + '<br><br><button type="button" class="cbtn" data-act="live-refresh">重新抓取</button>'
         : (LIVE.items.length ? '当前筛选条件下没有匹配的快讯' : '暂无实时快讯，点右侧「立即刷新」再试'));
     var left = '<div class="nwcol tfcol lvcol" style="--ac:#9FE0FF">' +
       '<h4>实时快讯 · LIVE FEED <span class="fcnt">' + fcnt + '</span></h4>' +
-      '<div class="tfgrp"><i></i><b>官方源直连 · 自动抓取</b><span>' + (LIVE.fetchedAt ? '抓取于 ' + esc(LIVE.fetchedAt) : (LIVE_LOADING ? '抓取中…' : '等待加载')) + '</span></div>' +
+      '<div class="tfgrp"><i></i><b>官方源 + 社区源直连 · 自动抓取</b><span>' + (LIVE.fetchedAt ? '抓取于 ' + esc(LIVE.fetchedAt) : (LIVE_LOADING ? '抓取中…' : '等待加载')) + '</span></div>' +
       tabs +
       (list.length ? list.map(function (i) { return liveItemHTML(LIVE.items[i], i); }).join('') : '<div class="none">' + none + '</div>') +
       '</div>';
@@ -2923,21 +2926,21 @@ window.DATA.TRACKS = [
     var stateTxt = LIVE_LOADING ? 'LOADING' : (LIVE.err && !LIVE.items.length ? 'FAILED' : (LIVE.items.length ? 'LIVE' : 'IDLE'));
     var right = '<div class="nwcol tfcol lvcol lvstat" style="--ac:#FFCE8A">' +
       '<h4>抓取状态 · STATUS <span class="fcnt">' + stateTxt + '</span></h4>' +
-      '<div class="tfgrp"><i></i><b>官方源直连</b><span>' + (LIVE_LOADING ? '抓取中…' : '每 3 分钟自动刷新') + '</span></div>' +
+      '<div class="tfgrp"><i></i><b>官方源 + 社区源</b><span>' + (LIVE_LOADING ? '抓取中…' : '每 3 分钟自动刷新') + '</span></div>' +
       '<div class="cstats">' + (rows || '<div class="none">尚无抓取记录</div>') + '</div>' +
       '<div class="tfgrp"><i></i><b>抓取信息</b><span>只读 · 不改写</span></div>' +
       '<div class="cnote">' +
-        '· 数据源：央视新闻栏目接口、中国新闻网 RSS、中国政府网、中国地震局「防震减灾要闻」、外交部「发言人表态 / 例行记者会」、国防部网（要闻 / 军情 / 军事外交）、中国军网「要闻推荐」、「战区」频道、中国海警局（维权执法 / 海警要闻）、国务院台办（台办动态 / 政务要闻）<br>' +
+        '· 数据源：央视新闻栏目接口、中国新闻网 RSS、中国政府网、中国地震局「防震减灾要闻」、外交部「发言人表态 / 例行记者会」、国防部网（要闻 / 军情 / 军事外交）、中国军网「要闻推荐」、「战区」频道、中国海警局（维权执法 / 海警要闻）、国务院台办（台办动态 / 政务要闻）、GitHub 官方 API（主题内近 7 日活跃高星仓库 / 重点仓库 releases）<br>' +
         '· 上次抓取：' + esc(LIVE.fetchedAt || '—') + (LIVE.cached ? '（服务端 90 秒内缓存）' : '') + '<br>' +
         '· 本批入列：' + LIVE.items.length + ' 条' + (LIVE.dupSkipped ? ' · 跨源去重 ' + LIVE.dupSkipped + ' 条' : '') + '<br>' +
         '· 打开页面即抓取；停留期间每 3 分钟或切回页面时自动刷新' +
       '</div>' +
       '<div class="cops"><button type="button" class="cbtn" data-act="live-refresh">' + (LIVE_LOADING ? '抓取中…' : '立即刷新') + '</button></div>' +
-      '<div class="tfgrp"><i></i><b>口径说明</b><span>未人工核编</span></div>' +
-      '<div class="cnote">· 实时快讯按官方源原标题、原时间、原链接忠实转录，仅做跨源去重，不改写、不打风险/信源等级、不计入库内条数与板块统计<br>· 与库内已核编条目相互独立；正式引用前请点开条目读原文核对<br>· 读全文时可一键「＋ 收进库」进「我的收录」，与库内条目同样可检索</div>' +
+      '<div class="tfgrp"><i></i><b>口径说明</b><span>官方源 + 社区源 · 未人工核编</span></div>' +
+      '<div class="cnote">· 实时快讯按原标题、原时间、原链接忠实转录，仅做跨源去重，不改写、不打风险/信源等级、不计入库内条数与板块统计<br>· GitHub 条目为社区自发布信号（C 级信源）：热榜按「主题内近 7 日有提交、按星标排序」API 口径，仓库动态为开发者 release；非官方新闻事实<br>· 与库内已核编条目相互独立；正式引用前请点开条目读原文核对<br>· 读全文时可一键「＋ 收进库」进「我的收录」，与库内条目同样可检索</div>' +
       '</div>';
     grid.innerHTML = left + right;
-    document.getElementById('nwCnt').textContent = '实时快讯 · ' + (LIVE.items.length ? '官方源 ' + LIVE.items.length + ' 条' : '暂无数据') +
+    document.getElementById('nwCnt').textContent = '实时快讯 · ' + (LIVE.items.length ? '官方源 + 社区源 ' + LIVE.items.length + ' 条' : '暂无数据') +
       (LIVE.fetchedAt ? ' · 抓取于 ' + LIVE.fetchedAt : '') + (q ? ' · 关键词「' + q + '」命中 ' + list.length + ' 条' : '') +
       ' · 自动刷新每 3 分钟（页面可见时）· 点条目读全文，可收进「我的收录」';
   }
@@ -3019,7 +3022,7 @@ window.DATA.TRACKS = [
      简报取「早于今天的最近一次快照」作为对比基线。 */
   var BRIEF_MODE = false;
   var BRIEF_LINES = [
-    { id: 'tech',   name: '科技竞争',   en: 'TECH COMPETITION',    re: /芯片|半导体|集成电路|算力|人工智能|AI|大模型|GPU|英伟达|台积电|博通|机器人|具身智能|人形机器|光模块|晶圆|先进制程|数据中心|云计算|资本开支|自动驾驶|量子|商业航天|固态电池|低空经济|6G|光刻机|开源|智能体|国产算力|数字经济|卫星互联网|科技|创新药|生物医药/g },
+    { id: 'tech',   name: '科技竞争',   en: 'TECH COMPETITION',    re: /芯片|半导体|集成电路|算力|人工智能|AI|大模型|GPU|英伟达|台积电|博通|机器人|具身智能|人形机器|光模块|晶圆|先进制程|数据中心|云计算|资本开支|自动驾驶|量子|商业航天|固态电池|低空经济|6G|光刻机|开源|智能体|国产算力|数字经济|卫星互联网|科技|创新药|生物医药|GitHub|开源仓库|LLM|GPU|推理引擎|社区热榜|仓库动态/g },
     { id: 'energy', name: '能源碳议程', en: 'ENERGY & CARBON',     re: /碳|CBAM|碳价|配额|CCER|CEA|能源|原油|油价|天然气|LNG|液化天然气|电力|电网|核电|光伏|风电|储能|氢能|煤电|煤炭|成品油|OPEC|IEA|EIA|清洁能源|新能源|油气|燃机|锅炉|水电|核聚变|碳中和|节能|减排/g },
     { id: 'trade',  name: '贸易供应链', en: 'TRADE & SUPPLY CHAIN', re: /关税|贸易|出口|进口|反倾销|反补贴|制裁|出口管制|实体清单|供应链|稀土|关键矿产|航运|港口|物流|外贸|投资|协定|RCEP|WTO|产能过剩|301|232|中欧班列|矿产|货轮|商船|船舶|集装箱|关税调查/g },
     { id: 'geo',    name: '地缘安全',   en: 'GEOPOLITICS & SECURITY', re: /台海|台湾|南海|钓鱼岛|中印|边境|海警|军演|演习|演训|军事|国防|导弹|航母|战机|军舰|舰艇|俄乌|乌克兰|俄罗斯|中东|伊朗|以色列|加沙|红海|胡塞|朝鲜|韩国|日本|北约|欧盟|外交|峰会|停火|冲突|空袭|袭击|驻军|防务|武装|部队|战区|安全|反恐/g }
@@ -3033,6 +3036,7 @@ window.DATA.TRACKS = [
     if (!a) return '';
     var t = (a.title || '') + ' ' + (a.tags || []).join(' ') + ' ' + (a.sub || '');
     if (a.cat === 'geo' || a.cat === 'military') return 'geo';
+    if (isGhSrc(a)) return 'tech';
     var best = '', bs = 0;
     BRIEF_LINES.forEach(function (L) {
       var m = t.match(L.re);
@@ -3182,7 +3186,8 @@ window.DATA.TRACKS = [
     L.push('汇总：活跃 ' + act + ' / ' + d.hot.rows.length + ' 个热点 · 关联条数由库内条目实时联动（标题 / 标签 / 方向匹配，取最高风险着色）。');
     L.push('');
     L.push('## 三、口径与提示');
-    L.push('- 本简报由本地工作台自动生成，仅归并库内既有条目（含「更新」联网入包的官方快讯），不新增事实、不改写标题。');
+    L.push('- 本简报由本地工作台自动生成，仅归并库内既有条目（含「更新」联网入包的官方快讯与 GitHub 社区源），不新增事实、不改写标题。');
+    L.push('- 标注「GitHub」的条目为 GitHub 官方 API 呈现的社区热榜 / 开发者 release（C 级信源、社区自发布），属科技竞争观察信号，非官方新闻事实；正式引用前须回到仓库与发布页核对。');
     L.push('- 标注「自动入列」的条目只同步官方标题、摘要与原文链接，未作研判；正式引用前请点原文核对。');
     L.push('- 热点对比基于每日首次打开工作台时记录的快照，仅供观察变化方向，不作定量研判。');
     return L.join('\n');
@@ -4120,8 +4125,15 @@ window.DATA.TRACKS = [
   /* 返回 'tech' / 'fin' / ''：分类互斥。
      判定次序：① 两线词都命中时，用标题主体段裁决（前半段说的是谁就归谁）；
      ② 只命中科技词归科技线；③ 只命中财经词归财经线；④ 都不命中则不归类。 */
+  // GitHub 社区源（热榜 / 仓库动态）统一计入「科技竞争」主线：社区自发布信号，C 级，不冒充官方新闻
+  function isGhSrc(a) {
+    if (!a) return false;
+    if ((a.tags || []).indexOf('GitHub') >= 0) return true;
+    return (a.src || []).some(function (x) { return /^GitHub/.test((x && x.org) || ''); });
+  }
   function tfClass(a) {
     if (!a) return '';
+    if (isGhSrc(a)) return 'tech';
     var t = a.title || '', g = (a.tags || []).join(' ');
     var techHit = TECH_CORE.test(t) || TECH_CORE.test(g) || TECH_EDGE.test(t);
     var finHit = FIN_CORE.test(t) || FIN_CORE.test(g);
@@ -5210,6 +5222,8 @@ window.DATA.TRACKS = [
     body.scrollTop = 0;
     if (mask) mask.classList.add('on');
     if (box) box.classList.add('on');
+    // GitHub 社区源：网页正文抓取不稳定，且本就只有 API 呈现的标题/摘要，直接展示原始摘要与口径，不伪造「全文」
+    if (/^GitHub/.test(it.src || '')) { renderGhArticle(it); return; }
     var seq = ++artSeq;
     var ctl = new AbortController();
     var tm = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 22000);
@@ -5226,6 +5240,14 @@ window.DATA.TRACKS = [
         if (seq !== artSeq) return;
         renderArticleFail(it, (err && err.name === 'AbortError') ? '抓取超时' : '没连上本地联网检索服务，无法抓取正文');
       });
+  }
+  function renderGhArticle(it) {
+    document.getElementById('artInfo').textContent = 'GitHub 社区源 · 官方 API 摘要 · 未抓网页正文';
+    var lines = [];
+    lines.push('<p class="art-p">' + esc(it.summary || ('GitHub 官方 API 呈现的社区仓库动态：' + (it.title || ''))) + '</p>');
+    lines.push('<p class="art-p">社区自发布信号（C 级信源）：' + esc(it.src || '') + ' · ' + esc(it.time || '') + '。热榜按「主题内近 7 日有提交、按星标数排序」API 口径；仓库动态为开发者 release。非官方新闻事实，未作研判。</p>');
+    lines.push('<p class="art-p">如需核对仓库说明、星标数与 release 原文，请点右上「原文 ↗」进入 GitHub 页面。</p>');
+    document.getElementById('artBody').innerHTML = lines.join('');
   }
   function renderArticle(j, it) {
     var ps = j.paragraphs || [];

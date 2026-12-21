@@ -31,7 +31,7 @@ const REGION_OK = ['中国', '美国', '欧洲', '俄乌', '中东', '东亚', '
 const CAT_CN = { domestic: '国内要闻', policy: '国际新闻', geo: '地缘热点', military: '军事动向', news: '重大新闻', industry: '工业领域' };
 const CH_ELIGIBLE = ['要闻', '国内', '国际', '外交', '国防', '军事', '台海', '海警', '财经', '科技', '政策', '应急', '法治'];
 const CH_SCORE = { 外交: 60, 海警: 58, 台海: 56, 国防: 56, 军事: 52, 政策: 46, 国际: 42, 应急: 40, 要闻: 38, 财经: 30, 科技: 30, 国内: 28, 法治: 24 };
-const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '中国新闻网': 'B' };
+const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '中国新闻网': 'B', 'GitHub 社区热榜': 'C', 'GitHub 仓库动态': 'C' };
 /* 低频官方栏目（海警局 / 台办 / 战区）更新节奏以周计，按 48 小时窗口会永远收不到；
    单独放宽时效窗口：海警 45 天（维权巡航通报按周发布）、台海 21 天、军事 5 天，其余频道仍按 FRESH_HOURS */
 const FRESH_HOURS_CH = { 海警: 24 * 45, 台海: 24 * 21, 军事: 120 };
@@ -96,8 +96,9 @@ function pickRisk(title, cat) {
   if (RISK_MID_RE.test(t)) return 'mid';
   return 'low';
 }
-function pickTags(title, region, ch) {
+function pickTags(title, region, ch, src) {
   const t = String(title || '');
+  const isGh = /^GitHub/.test(String(src || ''));
   const out = [];
   const push = w => { if (w && VOCAB.has(w) && out.indexOf(w) < 0 && out.length < 6) out.push(w); };
   VOCAB_SORTED.forEach(w => { if (out.length < 5 && t.indexOf(w) >= 0) push(w); });
@@ -112,6 +113,7 @@ function pickTags(title, region, ch) {
   if (/中印|印度|加勒万/.test(t)) push('中印边界');
   if (/台湾|台海|台独|金门/.test(t)) push('台海');
   if (ch === '财经' || ch === '科技') push('新质生产力');
+  if (isGh) { push('GitHub'); push('开源'); }
   if (out.length < 2) { push('时政'); push('政策法规'); }
   return out.slice(0, 6);
 }
@@ -181,9 +183,11 @@ function toAutoRaw(it, key) {
       ['风险等级', risk === 'high' ? '高' : risk === 'mid' ? '中' : '低'],
       ['信源等级', lvl + ' · ' + srcName]
     ],
-    tags: pickTags(title, region, ch),
+    tags: pickTags(title, region, ch, it.src),
     src: [{ l: lvl, org: srcName, ch: '实时快讯 · ' + ch, u: normUrl(it.url) }],
-    snote: '本条由「更新」联网抓取自动入列，依据 ' + srcName + ' 于 ' + dateFull + ' 发布的公开报道，链接可核对原文；仅同步标题与摘要，未作研判。',
+    snote: /^GitHub/.test(srcName)
+      ? '本条由「更新」联网抓取自动入列，来自 GitHub 官方 API 呈现的社区仓库热榜 / 开发者 release（' + dateFull + '）。社区自发布内容，非官方新闻事实；仅同步原标题与摘要，未作研判，可点开链接核对。'
+      : '本条由「更新」联网抓取自动入列，依据 ' + srcName + ' 于 ' + dateFull + ' 发布的公开报道，链接可核对原文；仅同步标题与摘要，未作研判。',
     auto: 1,
     checkedAt: it.time || dateFull
   };
@@ -225,10 +229,13 @@ function pickCandidates(items, existing, now) {
     const u = normUrl(it.url), nt = normTitle(title);
     if (!nt || exUrl.has(u) || exTitle.has(nt)) return;
     const ts = Number(it.ts) || (it.time ? Date.parse(String(it.time).replace(' ', 'T') + '+08:00') : 0) || 0;
-    const fh = FRESH_HOURS_CH[it.ch] || FRESH_HOURS;
+    // GitHub 社区源：热榜按近 7 日活跃、release 按近 30 日发布抓取，单独放宽窗口；其余源口径不变
+    const fh = /^GitHub/.test(String(it.src || '')) ? (24 * 30) : (FRESH_HOURS_CH[it.ch] || FRESH_HOURS);
     if (ts && now - ts > fh * 3600 * 1000) return;
     const region = pickRegion(title, it.ch), cat = pickCat(title, it.ch, region), risk = pickRisk(title, cat);
     let score = CH_SCORE[it.ch] || 20;
+    // GitHub 社区源是「科技竞争」主线的一手开源信号，优先入包（每批仍受 PER_REFRESH 限制）
+    if (/^GitHub/.test(String(it.src || ''))) score += 45;
     if (risk === 'high') score += 16; else if (risk === 'mid') score += 6;
     if (region !== '全球' && region !== '其他') score += 5;
     if (it.summary) score += 5;
