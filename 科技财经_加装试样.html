@@ -1,0 +1,507 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>全球新闻情报工作台1.0版 · 科技财经加装试样</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a1926}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;color:#EAF3FA}
+.mono{font-family:Consolas,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.frame{position:relative;width:100%;height:100%;overflow:hidden;background:#0a1926}
+.bg{position:absolute;inset:0;background:radial-gradient(78% 58% at 72% 12%,rgba(255,188,108,.13),transparent 60%),radial-gradient(62% 50% at 6% 82%,rgba(38,128,168,.14),transparent 66%),linear-gradient(180deg,#0a1926,#08131f)}
+.grid{position:absolute;inset:0;opacity:.08;background-image:linear-gradient(rgba(120,200,230,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(120,200,230,.18) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 18%,transparent 76%)}
+
+/* 顶栏 */
+.topbar{position:absolute;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(180deg,rgba(6,20,38,.96),rgba(5,15,30,.76));border-bottom:1px solid rgba(120,180,220,.22);z-index:20}
+.metal{background:linear-gradient(180deg,#FFFBF2 0%,#FFE6B8 26%,#C98F4C 50%,#FFF0CE 70%,#B27A3C 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 9px rgba(255,190,110,.3))}
+.brand{display:flex;align-items:center;gap:10px}.mark{width:22px;height:22px;position:relative;flex:none}
+.mark::before,.mark::after{content:"";position:absolute;border:1.6px solid #FFD9A0;border-radius:50%}.mark::before{inset:0}.mark::after{inset:5px;border-color:rgba(255,217,160,.6)}
+.brand b{font-size:17px;font-weight:800;letter-spacing:1.1px;line-height:1.15}.brand span{font-size:9.4px;letter-spacing:1.8px;color:#F0C79A;display:block}
+.sep{width:1px;height:20px;background:rgba(160,190,220,.22)}
+.proto{font-size:10.6px;letter-spacing:1.4px;color:#0a1926;background:linear-gradient(180deg,#FFD9A0,#E8A85C);padding:3px 9px;border-radius:2px;font-weight:700}
+.tb-note{font-size:11.4px;color:#C9DCE8;letter-spacing:.3px}
+.tb-note b{color:#FFD9A0}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.stamp{text-align:right;line-height:1.15}.stamp b{font-size:12px;color:#FFF7EA;letter-spacing:.5px}.stamp i{display:block;font-size:9.4px;font-style:normal;color:#F0C79A;letter-spacing:1.2px}
+
+/* 舞台 */
+.stage{position:absolute;left:0;right:0;top:48px;bottom:0;display:grid;grid-template-columns:302px minmax(0,1fr) 316px;gap:10px;padding:10px 12px;z-index:10}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.p{position:relative;background:linear-gradient(150deg,rgba(8,26,46,.56),rgba(5,16,30,.42));border:1px solid rgba(150,200,235,.28);box-shadow:inset 0 1px 0 rgba(255,220,180,.09),0 8px 24px -14px rgba(0,0,0,.5);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.p.tech{border-color:rgba(99,232,255,.3)}.p.fin{border-color:rgba(255,193,112,.3)}
+.ph{display:flex;align-items:center;gap:7px;padding:7px 11px;border-bottom:1px solid rgba(130,185,220,.14);background:linear-gradient(90deg,rgba(255,180,110,.08),transparent);flex:none}
+.ph .no{font-size:10.2px;color:#E3B184;letter-spacing:1px}
+.ph h3{font-size:13.6px;font-weight:700;color:#FFF7EA;letter-spacing:.3px}
+.ph .cnt{margin-left:auto;font-size:11px;color:#D7E5EF;letter-spacing:.5px}
+.ph .bar{width:22px;height:2px;background:linear-gradient(90deg,#FFC98A,transparent)}
+.pb{flex:1;overflow:auto;min-height:0}
+.pb::-webkit-scrollbar{width:5px}.pb::-webkit-scrollbar-thumb{background:rgba(150,190,220,.28);border-radius:3px}
+
+/* 接入四层 */
+.layers{padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.lay{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;background:rgba(10,32,54,.42);border-left:2px solid rgba(255,193,112,.5)}
+.lay.t{border-left-color:#63E8FF}
+.lay i{font-style:normal;font-size:9.6px;color:#0a1926;background:#F2C48F;width:16px;height:16px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:2px;font-weight:800;margin-top:1px}
+.lay.t i{background:#9BE8F5}
+.lay b{display:block;font-size:11.6px;color:#FFF7EA;font-weight:700}
+.lay span{font-size:10.2px;color:#B9CEDC;line-height:1.35;display:block;margin-top:1px}
+
+/* 口径对比 */
+.cmp{padding:8px 11px;display:flex;flex-direction:column;gap:5px}
+.cmp-r{display:flex;align-items:center;gap:8px;font-size:11.4px}
+.cmp-r .lb{width:82px;flex:none;color:#C9DCE8}
+.cmp-r .b2{height:13px;background:rgba(120,160,200,.16);position:relative;flex:1;overflow:hidden}
+.cmp-r .b2 u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#63E8FF,#4FB8D8);text-decoration:none}
+.cmp-r.amber .b2 u{background:linear-gradient(90deg,#FFC98A,#E8A85C)}
+.cmp-r .v{width:52px;text-align:right;color:#FFF7EA;font-size:11.6px}
+.cmp-r .v em{font-style:normal;font-size:9.6px;color:#8FB6C9;display:block}
+.warnbox{margin:2px 11px 9px;padding:6px 8px;border:1px dashed rgba(255,150,110,.42);background:rgba(255,120,80,.07);font-size:10.2px;color:#FFC9B4;line-height:1.45}
+.warnbox b{color:#FF9A72}
+
+/* 双线赛道 */
+.lane-h{display:flex;gap:6px;padding:8px 11px 4px;flex:none}
+.lane-h .lb{font-size:10.4px;letter-spacing:1.4px;color:#F2C48F;align-self:center;margin-right:2px}
+.lane{border-top:1px solid rgba(130,185,220,.12)}
+.lane:first-of-type{border-top:none}
+.lane-t{display:flex;align-items:center;gap:7px;padding:6px 11px 3px;font-size:11.8px;font-weight:700}
+.lane-t .dot{width:6px;height:6px;border-radius:50%;background:#63E8FF;box-shadow:0 0 7px #63E8FF}
+.lane-t.fin .dot{background:#FFC170;box-shadow:0 0 7px #FFC170}
+.lane-t .n{margin-left:auto;font-size:10.4px;color:#9FBACB;font-weight:400}
+.it{padding:5px 11px 6px;display:flex;gap:7px;align-items:flex-start;border-bottom:1px solid rgba(120,170,205,.07)}
+.it:hover{background:rgba(255,190,120,.05)}
+.it .tx{flex:1;min-width:0}
+.it .tt{font-size:11.8px;color:#EAF3FA;line-height:1.38}
+.it .mt{font-size:9.8px;color:#8FAFC2;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:9px;padding:1px 5px;border-radius:2px;letter-spacing:.3px}
+.tag.sub{background:rgba(99,232,255,.14);color:#9BE8F5;border:1px solid rgba(99,232,255,.3)}
+.tag.sub.fin{background:rgba(255,193,112,.14);color:#FFD9A0;border:1px solid rgba(255,193,112,.32)}
+.tag.lv{background:rgba(120,200,150,.13);color:#8FE0B0;border:1px solid rgba(120,200,150,.28)}
+.tag.lvB{background:rgba(120,170,220,.13);color:#A8CBEC;border:1px solid rgba(120,170,220,.3)}
+.tag.new{background:rgba(255,120,90,.16);color:#FFB4A6;border:1px solid rgba(255,120,90,.35)}
+.tag.miss{background:rgba(255,150,80,.12);color:#FFC9A4;border:1px solid rgba(255,150,80,.3)}
+.tag.tp{background:rgba(255,110,120,.15);color:#FFB0B8;border:1px solid rgba(255,110,120,.3)}
+.dn{color:#3FD08A}.up{color:#FF6B5E}.nt{color:#D7E5EF}
+
+/* 详情：传导链 + 观点 */
+.det{padding:9px 12px 11px}
+.det-h{display:flex;align-items:flex-start;gap:9px;margin-bottom:8px}
+.det-h .ti{font-size:13.6px;font-weight:700;color:#FFF7EA;line-height:1.4;flex:1}
+.det-h .dt{font-size:10px;color:#9FBACB;margin-top:3px}
+.tabs{display:flex;gap:4px;padding:0 12px 8px;flex:none}
+.tabs button{font-size:10.8px;color:#B9CEDC;background:rgba(20,44,70,.6);border:1px solid rgba(140,190,225,.24);padding:3px 9px;cursor:pointer;font-family:inherit}
+.tabs button.on{color:#0a1926;background:linear-gradient(180deg,#FFD9A0,#E8A85C);border-color:rgba(255,190,120,.6);font-weight:700}
+.ec{background:rgba(6,18,32,.42);border:1px solid rgba(120,180,220,.16);padding:8px 10px;margin-bottom:9px}
+.ec-h{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.ec-h h6{font-size:10.4px;letter-spacing:1.3px;color:#F2C48F;font-weight:700}
+.ec-h .sp{margin-left:auto;font-size:9.8px;color:#8FAFC2}
+.ec-from{font-size:11px;color:#D8E6F0;line-height:1.5;padding:5px 8px;background:rgba(255,190,120,.07);border-left:2px solid #FFC98A;margin-bottom:7px}
+.nodes{display:flex;flex-direction:column;gap:4px}
+.nd{display:flex;gap:7px;align-items:flex-start;padding:5px 8px;background:rgba(12,30,50,.5);border-left:2px solid rgba(120,160,200,.4)}
+.nd.up{border-left-color:#FF6B5E}.nd.down{border-left-color:#3FD08A}.nd.warn{border-left-color:#FFC170}
+.nd b{font-size:11.2px;color:#EAF3FA;flex:1;line-height:1.4}
+.nd em{font-style:normal;font-size:9.4px;padding:1px 5px;border-radius:2px;flex:none;margin-top:1px}
+.nd.up em{background:rgba(255,107,94,.18);color:#FF9A8E}.nd.down em{background:rgba(63,208,138,.16);color:#7FE0B0}.nd.warn em{background:rgba(255,193,112,.16);color:#FFD9A0}
+.nd p{font-size:10.4px;color:#A8C0D2;line-height:1.45;margin-top:2px}
+.gt{width:100%;border-collapse:collapse;margin-top:7px;font-size:10.4px}
+.gt th{text-align:left;font-size:9.4px;letter-spacing:.8px;color:#8FAFC2;font-weight:400;padding:3px 6px;border-bottom:1px solid rgba(120,180,220,.2)}
+.gt td{padding:3px 6px;border-bottom:1px solid rgba(120,170,205,.09);color:#D8E6F0}
+.gt td.n{color:#FFF7EA}.gt td.t{color:#FFD9A0;font-weight:700}.gt td.f{color:#8FAFC2}
+.ec-fail{font-size:10.2px;color:#FFC9B4;line-height:1.45;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,150,110,.3)}
+.ec-fail b{color:#FF9A72}
+.vc{background:rgba(6,18,32,.42);border:1px solid rgba(120,180,220,.16);padding:8px 10px;margin-bottom:8px}
+.vc-h{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.vc-h h6{font-size:10.4px;letter-spacing:1.3px;color:#9BE8F5;font-weight:700}
+.vc-h .sp{margin-left:auto;font-size:9.8px;color:#8FAFC2}
+.vcard{border-left:2px solid rgba(99,232,255,.42);padding:5px 9px;margin-bottom:5px;background:rgba(12,30,50,.45)}
+.vcard .wh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.vcard .who{font-size:12px;font-weight:700;color:#FFF7EA}
+.vcard .org{font-size:10px;color:#9FBACB}
+.vcard .badge{font-size:9px;padding:1px 5px;border-radius:2px;margin-left:auto}
+.b1{background:rgba(99,232,255,.14);color:#9BE8F5;border:1px solid rgba(99,232,255,.3)}
+.b2t{background:rgba(120,200,150,.13);color:#8FE0B0;border:1px solid rgba(120,200,150,.28)}
+.b3{background:rgba(255,193,112,.13);color:#FFD9A0;border:1px solid rgba(255,193,112,.3)}
+.vcard .q{font-size:11.2px;color:#DCE9F2;line-height:1.5;padding-left:8px;border-left:1px solid rgba(120,170,205,.25)}
+.vcard .mt{font-size:9.6px;color:#8FAFC2;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.claim{margin-top:5px;padding:5px 8px;background:rgba(255,193,112,.07);border:1px dashed rgba(255,193,112,.3);font-size:10.2px;color:#E8D8C0;line-height:1.45}
+.claim b{color:#FFD9A0}
+.claim .dl{font-family:Consolas,monospace;color:#FFB454}
+.empty{font-size:10.6px;color:#8FAFC2;padding:10px;text-align:center;line-height:1.6}
+
+/* 日历 */
+.cal{padding:7px 11px}
+.cal-i{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(120,170,205,.09)}
+.cal-i .dt{font-family:Consolas,monospace;font-size:11.4px;color:#FFF7EA;width:82px;flex:none}
+.cal-i .tx{flex:1;font-size:10.8px;color:#C9DCE8;line-height:1.4}
+.cal-i .cd{font-size:10px;color:#FFD9A0;background:rgba(255,193,112,.13);border:1px solid rgba(255,193,112,.3);padding:1px 6px;border-radius:2px;flex:none}
+.cal-i .cd.hot{background:rgba(255,107,94,.15);border-color:rgba(255,107,94,.36);color:#FFB0A6}
+
+/* 账本 */
+.led{padding:6px 11px}
+.led-i{padding:6px 0;border-bottom:1px solid rgba(120,170,205,.09)}
+.led-h{display:flex;align-items:center;gap:6px;font-size:11.2px}
+.led-h .w{font-weight:700;color:#FFF7EA}
+.led-h .o{font-size:9.8px;color:#9FBACB}
+.led-h .dl{margin-left:auto;font-family:Consolas,monospace;font-size:10.2px;color:#FFB454}
+.led-p{font-size:10px;color:#B9CEDC;line-height:1.45;margin-top:2px}
+.led-s{font-size:9.6px;color:#8FAFC2;margin-top:3px;display:flex;gap:6px;align-items:center}
+.st{font-size:9px;padding:1px 5px;border-radius:2px;background:rgba(255,193,112,.14);color:#FFD9A0;border:1px solid rgba(255,193,112,.3)}
+.st.wait{background:rgba(120,170,220,.13);color:#A8CBEC;border-color:rgba(120,170,220,.3)}
+.st.hit{background:rgba(120,200,150,.15);color:#8FE0B0;border-color:rgba(120,200,150,.32)}
+.st.miss{background:rgba(255,107,94,.15);color:#FFB0A6;border-color:rgba(255,107,94,.34)}
+.led-pct{font-size:9.6px;color:#7E9BAE;margin-top:3px}
+
+.foot{position:absolute;left:0;right:0;bottom:0;height:26px;display:flex;align-items:center;gap:14px;padding:0 16px;background:linear-gradient(0deg,rgba(6,20,38,.96),rgba(5,15,30,.6));border-top:1px solid rgba(120,180,220,.18);font-size:10.2px;color:#8FAFC2;z-index:20;letter-spacing:.3px}
+.foot b{color:#F2C48F;font-weight:600}
+.foot .r{margin-left:auto;color:#6F8CA0}
+</style></head>
+<body>
+<div class="frame">
+  <div class="bg"></div><div class="grid"></div>
+
+  <div class="topbar">
+    <div class="brand"><div class="mark"></div><div><b class="metal">全球新闻情报工作台1.0版</b><span>TECH &amp; FINANCE LAYER · 试样</span></div></div>
+    <div class="sep"></div>
+    <div class="proto">加装试样</div>
+    <div class="tb-note">科技财经以<b>贯穿层</b>接入，不新开第七栏目</div>
+    <div class="tb-right">
+      <div class="tb-note">库内 <b>66</b> 条 · 科技线 <b>26</b> · 财经漏斗 <b>18</b></div>
+      <div class="stamp"><b class="mono">2026-12-16 09:30</b><i>数据时点 · 12-15 收盘口径</i></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- 左栏 -->
+    <div class="col">
+      <div class="p" style="flex:none">
+        <div class="ph"><span class="no">L1</span><h3>接入四层</h3><span class="cnt">不新开栏目</span><span class="bar"></span></div>
+        <div class="pb"><div class="layers">
+          <div class="lay t"><i>1</i><div><b>条目准入</b><span>自动化 prompt 增科技财经必收清单：央行/证监会/交易所/统计局/工信部 + 上市公司公告</span></div></div>
+          <div class="lay t"><i>2</i><div><b>分类标注</b><span>新增 sub「科技财经」「资本市场」，让漏斗与主线能统一识别</span></div></div>
+          <div class="lay"><i>3</i><div><b>分析结构</b><span>传导链 + 观察矩阵 + 脉络层，三套深度结构对科技财经全开放</span></div></div>
+          <div class="lay"><i>4</i><div><b>主线展示</b><span>「科技竞争」升级为「科技财经」，左栏主线仍保持四条</span></div></div>
+        </div></div>
+      </div>
+
+      <div class="p" style="flex:none">
+        <div class="ph"><span class="no">L2</span><h3>判定口径对比</h3><span class="cnt">扩词前后</span><span class="bar"></span></div>
+        <div class="pb">
+          <div class="cmp">
+            <div class="cmp-r"><span class="lb">科技线·现行</span><span class="b2"><u style="width:54%"></u></span><span class="v">14<em>条</em></span></div>
+            <div class="cmp-r"><span class="lb">科技线·扩词</span><span class="b2"><u style="width:100%"></u></span><span class="v">26<em>条 +12</em></span></div>
+            <div class="cmp-r amber"><span class="lb">财经漏斗·现行</span><span class="b2"><u style="width:72%"></u></span><span class="v">13<em>条</em></span></div>
+            <div class="cmp-r amber"><span class="lb">财经漏斗·扩词</span><span class="b2"><u style="width:100%"></u></span><span class="v">18<em>条 +5</em></span></div>
+          </div>
+          <div class="warnbox"><b>实测到 3 类误命中，扩词必须配「专属词校验」：</b><br>
+            · 消费品国标（d1/i27）被导语里的「数字人」误挂<br>
+            · 深圳核博会（ny3）被「可控核聚变」误挂<br>
+            · CPI 条目（i14）被「存储」误挂<br>
+            <span style="color:#C9DCE8">结论：不能只加词，要加「标题+标签」专属位。</span></div>
+        </div>
+      </div>
+
+      <div class="p" style="flex:1">
+        <div class="ph"><span class="no">L3</span><h3>财经日历</h3><span class="cnt">未来结算节点</span><span class="bar"></span></div>
+        <div class="pb"><div class="cal" id="cal"></div></div>
+      </div>
+    </div>
+
+    <!-- 中栏 -->
+    <div class="col">
+      <div class="p tech" style="flex:none">
+        <div class="ph"><span class="no">L4</span><h3>双线条目流</h3><span class="cnt">真实库内条目 · 新增标 sub</span><span class="bar"></span></div>
+        <div class="pb" style="max-height:39vh">
+          <div class="lane-h"><span class="lb">科技线</span><span class="mono" style="font-size:9.8px;color:#8FAFC2">算力 · 半导体 · AI 应用 · 标准</span></div>
+          <div class="lane" id="laneTech"></div>
+          <div class="lane-h"><span class="lb">财经线</span><span class="mono" style="font-size:9.8px;color:#8FAFC2">流动性 · 量价 · 外贸 · 价格</span></div>
+          <div class="lane" id="laneFin"></div>
+        </div>
+      </div>
+
+      <div class="p fin" style="flex:1">
+        <div class="ph"><span class="no">L5</span><h3>分析层展开 · 科技财经同一套结构</h3><span class="cnt">传导链 · 观察矩阵 · 记账</span><span class="bar"></span></div>
+        <div class="tabs" id="tabs"></div>
+        <div class="pb"><div class="det" id="det"></div></div>
+      </div>
+    </div>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <div class="p" style="flex:none">
+        <div class="ph"><span class="no">L6</span><h3>观察矩阵 · 财经观点</h3><span class="cnt">8 条 · 全部带出处</span><span class="bar"></span></div>
+        <div class="pb" style="max-height:33vh"><div class="det" id="views"></div></div>
+      </div>
+
+      <div class="p" style="flex:1">
+        <div class="ph"><span class="no">L7</span><h3>判断记账账本</h3><span class="cnt" id="ledCnt"></span><span class="bar"></span></div>
+        <div class="pb"><div class="led" id="led"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>试样说明</b> 本页为独立试样，不改动正式版 监测台_标题滚动版_实测版.html</span>
+    <span><b>数据来源</b> 全部取自工作台真实库内条目与观点账本，无虚构条目</span>
+    <span class="r">口径：日成交额/两融为沪深京三市口径 · 工业增加值为规模以上口径</span>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   科技财经加装试样 · 全部数据取自正式版工作台真实库内
+   科技线 / 财经线条目：正式版 ARTICLES 真实标题与元数据
+   传导链：d4 / d15 的 chain 字段原样搬运
+   观点：d4 / u1216b / u1216p 的 views 原样搬运
+   ============================================================ */
+
+var TECH = [
+  {k:'i20', t:'AI 产业三重验证窗口：博通财报、英伟达 10-Q 与台积电月营收同日交汇', c:'industry', s:'全球趋势', d:'12-09', lv:'A', lvS:'A'},
+  {k:'g6', t:'英伟达暂停向东南亚四国发货，GPU 资本开支预测遭大幅下调', c:'industry', s:'全球趋势', d:'11-26', lv:'B', lvS:'A', nw:1},
+  {k:'g4', t:'英伟达压线补交 10-Q，黄仁勋年薪降至 1 美元并丧失约 1.89 亿美元期权', c:'industry', s:'全球趋势', d:'12-09', lv:'A', lvS:'A', nw:1},
+  {k:'n3', t:'博通 Q4 营收 354.42 亿美元增 97%、AI 半导体增 245%，盘后涨约 4%', c:'news', s:'—', d:'12-09', lv:'A', lvS:'A'},
+  {k:'i19', t:'美国 10 月贸易逆差扩至 1203 亿美元，AI 资本品进口创纪录', c:'industry', s:'全球趋势', d:'12-08', lv:'A', lvS:'A'},
+  {k:'i17', t:'美股 12/8 反弹而费半独跌，FOMC 前 25bp 与 50bp 分歧公开化', c:'industry', s:'全球趋势', d:'12-08', lv:'A', lvS:'A'},
+  {k:'d11', t:'数字人身份标识强制性国标立项，国产算力 2 万卡交付获验证', c:'domestic', s:'其他', d:'12-09', lv:'A', lvS:'A'},
+  {k:'i9', t:'工信部成都推进新一代通信网建设，体系化推进 6G 研发与标准', c:'industry', s:'政策法规', d:'12-08', lv:'A', lvS:'A'},
+  {k:'i8', t:'人形机器人验收转向工位小时数：Figure 02 退役，国内重载机型进产线', c:'industry', s:'创新装备', d:'12-08', lv:'A', lvS:'A'},
+  {k:'d20', t:'张一鸣：字节 AI 最早 2029—2030 年追平前沿', c:'domestic', s:'其他', d:'11-12', lv:'A', lvS:'A'},
+  {k:'p4', t:'技术出口目录征求意见收官，正式清单待发布', c:'policy', s:'—', d:'11-15', lv:'A', lvS:'A'},
+  {k:'n9', t:'全球 AI 资本开支再上台阶，电力成为新瓶颈', c:'news', s:'—', d:'11-03', lv:'A', lvS:'A'}
+];
+var FIN = [
+  {k:'u1216p', t:'央行开展 5000 亿元 6 个月买断式逆回购与 4000 亿元 14 天期逆回购，护航跨年资金', c:'domestic', s:'财经', d:'12-15', lv:'A', lvS:'A', nw:1},
+  {k:'u1216b', t:'11 月规上工业增加值同比增 4.6%，工业机器人产量增 17.2%', c:'domestic', s:'财经', d:'12-15', lv:'A', lvS:'A', nw:1},
+  {k:'d4', t:'A 股 12 月 9 日缩量普跌沪指报 3635.07 点，国产算力逆势走强', c:'domestic', s:'财经', d:'12-09', lv:'A', lvS:'A', nw:1, ch:1},
+  {k:'d6', t:'上交所召开市场专家座谈会研究增量政策，两融余额 2.23 万亿元', c:'domestic', s:'财经', d:'12-09', lv:'A', lvS:'A', ch:1},
+  {k:'d15', t:'国内成品油迎「二连跌」，汽柴油每吨下调 440 元、425 元', c:'domestic', s:'财经', d:'11-26', lv:'A', lvS:'A', ch:1},
+  {k:'d16', t:'上交所研究增量政策稳市，11 月外贸与 CPI/PPI 数据落地', c:'domestic', s:'经贸', d:'12-09', lv:'A', lvS:'A', ch:1},
+  {k:'d5', t:'10 月金融数据出炉，M2 同比增 7.1%', c:'domestic', s:'财经', d:'11-13', lv:'A', lvS:'A', ch:1},
+  {k:'n4', t:'美联储加息 25bp 至 4.00%—4.25%，点阵图转鹰、美股决议后 V 型反转', c:'news', s:'—', d:'12-09', lv:'A', lvS:'A'},
+  {k:'n6', t:'COMEX 黄金 12 月 9 日涨 1.56% 报 3830 美元，现货银涨 4.43%', c:'news', s:'—', d:'12-09', lv:'A', lvS:'A'},
+  {k:'u1211b', t:'我国汽车 1—11 月出口首次突破 1000 万辆', c:'domestic', s:'—', d:'12-11', lv:'A', lvS:'A'}
+];
+
+/* 传导链：d4 / d15 正式版 chain 字段原样搬运 */
+var CHAINS = {
+  d4: {
+    name:'d4 · A 股缩量与国产算力', title:'A 股 12 月 9 日缩量普跌沪指报 3635.07 点，国产算力逆势走强', dt:'12-09 · domestic/财经 · 手工挂链',
+    from:'12-09 沪指 3635.07（-0.12%）、深成指 -0.94%、创业板 -1.35%；两市成交 1.42 万亿、缩量 1359 亿，4463 只下跌；两融余额 2.23 万亿处高位',
+    nodes:[
+      {t:'成交连续两日缩量 → 券商经纪与两融利息收入',d:'down',w:'量能是券商收入的直接分母，1.42 万亿已低于年内均值区间，月度财报才会体现，股价往往先反应。'},
+      {t:'两融高位 + 缩量 → 杠杆资金兑现意愿上升',d:'down',w:'2.23 万亿的融资盘在缩量环境里缺少接盘，指数下方支撑变薄，回撤容易被放大。'},
+      {t:'存量资金转主题 → 国产算力逆势吸金',d:'up',w:'摩尔线程 +6.34%、海光/寒武纪涨逾 3%，属存量博弈下的抱团，不是增量入场信号。'},
+      {t:'上交所座谈会研究增量政策 → 稳市预期托底',d:'warn',w:'只有「抓紧研究」表述，无工具、无时间表；预期可托底，但不能当作已落地利好交易。'}
+    ],
+    gauges:[
+      {n:'日成交额·上行确认',b:'1.42 万亿',t:'≥1.8 万亿且连续 5–7 日（程靓）',f:'每日'},
+      {n:'日成交额·下行确认',b:'1.42 万亿',t:'<1.4 万亿（程靓 / 华鑫）',f:'每日'},
+      {n:'两融余额',b:'2.23 万亿',t:'单周降幅 > 300 亿',f:'每日'},
+      {n:'国产算力主线',b:'逆势放量',t:'单日跌幅 > 5%',f:'每日'},
+      {n:'增量政策',b:'研究阶段',t:'正式文件或发布会',f:'事件'}
+    ],
+    fail:'若 3 个交易日内成交回升至 1.6 万亿以上、且两融余额续增，则『缩量避险』判断失效，改按增量入场理解。',
+    views:[{
+      who:'程靓', org:'三十三度资本', role:'基金经理 · 受访《国际金融报》', tier:1, stance:'补充', bias:'neutral',
+      quote:'缩量下跌往往意味着抛压有限，但也反映买盘不足。成交额回升至1.8万亿元以上，可作为增量资金入场信号；维持在1.5万亿至1.6万亿元区间，保持中性思路；若持续低于1.4万亿元，市场大概率维持区间震荡。',
+      src:'国际金融报《静待美联储决议！缩量磨底行情，该加仓还是观望？》',
+      url:'https://www.ifnews.com/article/2026/12/10/893134.html', date:'2026-12-10',
+      claim:{cond:'2027-01-09 前，沪深京三市日成交额是否持续低于 1.4 万亿元（其「区间震荡」判断的成立条件）；若先升破 1.8 万亿元则记未兑现',deadline:'2027-01-09',result:'',note:'其自设三档标尺：≥1.8 万亿=增量入场、1.5–1.6 万亿=中性、<1.4 万亿=区间震荡。到期按实际成交额所在档位回填'}
+    }]
+  },
+  d15: {
+    name:'d15 · 成品油「二连跌」', title:'国内成品油迎「二连跌」，汽柴油每吨下调 440 元、425 元', dt:'11-26 · domestic/财经 · 手工挂链',
+    from:'11-26 24 时起汽、柴油每吨分别下调 440 / 425 元，92# 降约 0.35 元/升；11-12 已下调 645 / 625 元，构成「二连跌」',
+    nodes:[
+      {t:'零售价下调 → 出行与公路物流成本',d:'up',w:'加满 50 升少花约 17.5 元，直接减负居民与货运，利好消费与物流毛利。'},
+      {t:'CPI 交通燃料分项',d:'down',w:'油价下行拖累交通燃料，为 CPI 留出空间，也给货币政策腾出余地。'},
+      {t:'炼化毛利',d:'down',w:'成品油与原油价差压缩，炼厂利润承压，先反映在化工板块预期上。'},
+      {t:'油电价差收窄 → 新能源车经济性',d:'down',w:'燃油车使用成本下降，削弱电车相对优势，影响的是渗透率斜率而非绝对销量。'},
+      {t:'周期内布油触底回升至 96 美元',d:'up',w:'胡塞袭击拉斯坦努拉、霍尔木兹油轮触雷，地缘溢价回补，下一轮调价方向可能反转。'}
+    ],
+    gauges:[
+      {n:'布伦特原油',b:'约 95–96 美元',t:'站稳 > 98 或跌破 90',f:'每日'},
+      {n:'下一轮变化率',b:'周期内',t:'转正且 > 50 元/吨',f:'每 10 个工作日'},
+      {n:'霍尔木兹通行量',b:'受扰动',t:'恢复至扰动前',f:'周度'},
+      {n:'柴油批零价差',b:'—',t:'出现倒挂',f:'周度'}
+    ],
+    fail:'若下一轮调价转为上调，则「二连跌后延续下行」判断失效，改按地缘溢价重新定价。',
+    log:[
+      {date:'12-10',res:'partial',txt:'第 24 轮调价搁浅（变化率 -0.14%，不足 50 元/吨）：下行未延续、也未转涨，判断由「继续下跌」降级为「震荡偏弱」'},
+      {date:'12-11',res:'wait',txt:'金联创测算新一轮变化率 -2.70%、预计降 140 元/吨，机构转向 12-24 下调预期，待窗口日结算'}
+    ],
+    views:[]
+  },
+  u1216p: {
+    name:'u1216p · 跨年流动性', title:'央行开展 5000 亿元 6 个月买断式逆回购与 4000 亿元 14 天期逆回购，护航跨年资金', dt:'12-15 · domestic/财经 · 未挂链（人工维护中）',
+    from:'12-15 隔夜逆回购 1815 亿、14 天期 4000 亿、6 个月买断式 5000 亿（当日到期 6000 亿），DR001 盘中 1.2468%（12-15 口径）',
+    nodes:[], gauges:[], fail:'', log:[], chainNote:'本条为 12-15 新增条目，传导链尚未人工挂载 —— 传导链是人工维护结构，不由更新包自动生成，这正是科技财经需要人工深度的位置。',
+    views:[
+      {who:'王青', org:'东方金诚', role:'首席宏观分析师 · 受访中新经纬', tier:1, stance:'补充', bias:'bull',
+       quote:'在央行综合运用短、中期流动性调节工具，着力稳定资金利率的背景下，资金面有望平稳跨年。后续包括买断式逆回购、MLF在内的中期流动性工具有望总体加量续作。',
+       src:'中新经纬《央行重磅！今日操作5000亿元+4000亿元，分析称资金面有望平稳跨年》',
+       url:'https://www.jwview.com/jingwei/html/12-15/700686.shtml', date:'2026-12-15',
+       claim:{cond:'2027年1—2月买断式逆回购与MLF合计是否出现净加量续作（即合计净投放为正）',deadline:'2027-02-28',result:'',note:'到期以央行公开市场业务交易公告与月度净投放数据为准；若转为净回笼则记未兑现'}},
+      {who:'明明团队', org:'中信证券', role:'首席经济学家团队 · 受访《证券日报》', tier:1, stance:'补充', bias:'neutral',
+       quote:'政策利率换锚以来，「隔夜逆回购管日常、7天期逆回购管税期月末、14天期逆回购管跨节跨年」的工具分工持续清晰。本次14天期逆回购重启并放量至4000亿元，与中长端买断式逆回购缩量形成配合，正是削峰填谷的跨年流动性调控思路的体现。',
+       src:'证券日报网《央行「长短结合」呵护年末资金面》',
+       url:'http://www.zqrb.cn/finance/hongguanjingji/2026-12-15/A1797298385630.html', date:'2026-12-15',
+       vs:'12月15日隔夜逆回购1815亿、14天期4000亿、6个月买断式5000亿（当日到期6000亿），DR001盘中1.2468%（12-15口径）'},
+      {who:'国盛证券固收团队', org:'国盛证券', role:'卖方固收研报 · 转引新华财经', tier:1, stance:'补充', bias:'bull',
+       quote:'如果存单利率迟迟不降，银行继续增配低收益率国债的意愿就可能减弱。若资金利率维持当前水平，参照历史利差，10年期国债收益率或在1.50%附近。以此为基础，若30年期与10年期国债利差进一步收窄至35个基点，30年期国债收益率或下探至1.85%左右。',
+       src:'中国金融信息网《长债收益率接连破位 跨年行情下机构分歧加剧》',
+       url:'https://m.cnfin.com/zs-lb/zixun/20261216/4509531_1.html', date:'2026-12-16',
+       vs:'10年期国债收益率 12-15降至约1.51%，机构预测「或在1.50%附近」',
+       claim:{cond:'2027年1月底前10年期国债收益率是否处于1.50%附近（约1.45%—1.55%），且30年—10年期限利差是否收窄至35bp左右',deadline:'2027-01-31',result:'',note:'到期以中债登/银行间市场收盘收益率为准；10年国债偏离该区间或期限利差未收窄至35bp附近即记未兑现'}}
+    ]
+  },
+  u1216b: {
+    name:'u1216b · 11 月经济数据', title:'11 月规上工业增加值同比增 4.6%，工业机器人产量增 17.2%', dt:'12-15 · domestic/财经 · 未挂链（人工维护中）',
+    from:'11 月规上工业增加值同比 +4.6%（市场预期 4.9%），固定资产投资累计同比 -8.9%（预期 -8.5%），工业机器人产量 +17.2%',
+    nodes:[], gauges:[], fail:'', log:[], chainNote:'本条为 12-15 新增条目，观点已到位、传导链待人工挂载 —— 机制型预测 + 可观测指标齐全，具备挂链条件。',
+    views:[
+      {who:'王青', org:'东方金诚', role:'首席宏观分析师 · 受访《每日经济新闻》', tier:1, stance:'补充', bias:'neutral',
+       quote:'展望12月，出口将延续高增，高技术制造业生产将保持较快增长……但考虑到去年同期基数偏高，预计12月工业增加值同比增速仅将小幅加快至4.7%左右。',
+       src:'每日经济新闻《产量猛增75.3%！3D打印设备火了，谁在买？》',
+       url:'https://www.nbd.com.cn/articles/2026-12-15/4679120.html', date:'2026-12-15',
+       vs:'11月实际工业增加值同比4.6%，低于市场预期4.9% 0.3pct；王青预测12月回升至4.7%左右',
+       claim:{cond:'国家统计局公布的2026年12月规模以上工业增加值同比增速是否落在4.7%左右（约4.6%—4.8%区间）',deadline:'2027-01-20',result:'',note:'到期以国家统计局12月经济数据发布为准，公开发布值不在该区间即记未兑现'}},
+      {who:'财信金控宏观研究团队', org:'财信金控', role:'卖方宏观研报 · 2026年1—11月经济数据点评', tier:1, stance:'分歧', bias:'neutral',
+       quote:'11月份，规模以上工业增加值同比增长4.6%，低于市场预期的4.9%，较上月回落0.2个百分点；固定资产投资累计同比降幅由前10个月的8.1%扩大至8.9%。',
+       src:'同花顺财经转载《财信宏观丨内需延续下行，政策冲刺尚待显效》',
+       url:'https://m.10jqka.com.cn/20261215/c682916372.shtml', date:'2026-12-15',
+       vs:'工业增加值 预期4.9%，实际4.6%，低0.3pct；固定资产投资 预期-8.5%，实际-8.9%，低0.4pct（均为11月/1—11月口径）'},
+      {who:'付凌晖', org:'国家统计局', role:'新闻发言人 · 国新办发布会', tier:2, stance:'印证', bias:'',
+       quote:'总的来看，11月份国民经济运行总体平稳，向新向优态势明显。但也要看到，国际环境依然复杂严峻，我国经济转型发展仍面临不少困难。',
+       src:'新华网《11月我国经济运行总体平稳、向新向优态势明显》',
+       url:'https://www.xinhuanet.com/fortune/20261215/d3ca7e56408542e9a77ab9f3f4247595/c.html', date:'2026-12-15'}
+    ]
+  }
+};
+
+/* 财经日历：工作台既有结算规则 */
+var CAL = [
+  {d:'12-21', t:'LPR 报价（20 日遇周日顺延）', days:5, hot:0},
+  {d:'12-24', t:'成品油第 25 轮调价窗口（每 10 个工作日）', days:8, hot:1},
+  {d:'01-09', t:'12 月 CPI/PPI（每月 9 日前后）', days:24, hot:0},
+  {d:'01-10~15', t:'12 月金融数据：社融/M2/信贷', days:25, hot:0},
+  {d:'01-20', t:'12 月工业增加值（王青预测 4.7% 兑现点）', days:35, hot:1},
+  {d:'01-31', t:'10 年国债 1.50% 核验（国盛预测兑现点）', days:46, hot:1},
+  {d:'2027-01', t:'美联储议息会议（具体日期以官方议息日历为准）', days:16, hot:0}
+];
+
+/* 判断记账账本：正式版 views 中 result 为空的全部 claim */
+var LED = [
+  {w:'高晓明', o:'甘肃省地震局', dl:'2026-12-21', st:'待结算', stc:'wait', k:'灾害线',
+   p:'震区近几日仍存在发生 4 至 5 级地震的可能。', v:'2026-12-14~12-21 期间会宁震区是否发生 4.0 级及以上余震'},
+  {w:'程靓', o:'三十三度资本', dl:'2027-01-09', st:'待结算', stc:'wait', k:'财经线',
+   p:'成交额回升至 1.8 万亿以上 = 增量资金入场；< 1.4 万亿 = 区间震荡。', v:'沪深京三市日成交额是否持续低于 1.4 万亿元'},
+  {w:'王青', o:'东方金诚', dl:'2027-01-20', st:'待结算', stc:'wait', k:'财经线',
+   p:'预计 12 月工业增加值同比小幅加快至 4.7% 左右。', v:'12 月规上工业增加值同比是否落在 4.6%—4.8% 区间'},
+  {w:'国盛证券固收团队', o:'国盛证券', dl:'2027-01-31', st:'待结算', stc:'wait', k:'财经线',
+   p:'10 年期国债收益率或在 1.50% 附近，30Y-10Y 利差或收窄至 35bp。', v:'10Y 国债是否处 1.45%—1.55%，期限利差是否收窄至 35bp 附近'},
+  {w:'王青', o:'东方金诚', dl:'2027-02-28', st:'待结算', stc:'wait', k:'财经线',
+   p:'买断式逆回购与 MLF 中期工具有望总体加量续作。', v:'2027 年 1—2 月中期工具合计净投放是否为正'},
+  {w:'宋忠平', o:'军事专家', dl:'2027-02-09', st:'待结算', stc:'wait', k:'地缘线',
+   p:'不排除在南千岛群岛增配高超音速导弹。', v:'俄方是否在千岛群岛新增进攻性武器部署'},
+  {w:'姚泽宇', o:'央视《闪评》', dl:'2027-02-09', st:'待结算', stc:'wait', k:'地缘线',
+   p:'反映有意调整北部方向传统军事力量配置。', v:'日本是否 60 天内在北部新增远程打击力量'}
+];
+
+var BIAS = {bull:'看多', bear:'看空', neutral:'中性'};
+var STANCE = {'印证':'印证','分歧':'分歧','补充':'补充','反驳':'反驳'};
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function itHTML(a, isFin){
+  var tag = a.s && a.s!=='—' ? '<span class="tag sub'+(isFin?' fin':'')+'">'+esc(a.s)+'</span>' : '<span class="tag sub'+(isFin?' fin':'')+'">待标 sub</span>';
+  var lv = '<span class="tag lv'+(a.lvS==='B'?'B':'')+'">信源 '+esc(a.lvS)+'</span>';
+  var ex = a.nw ? '<span class="tag new">新增</span>' : '';
+  var ch = a.ch ? '<span class="tag miss">已挂链</span>' : '';
+  return '<div class="it"><div class="tx"><div class="tt">'+esc(a.t)+'</div><div class="mt">'+tag+lv+ex+ch+
+    '<span class="mono">'+esc(a.d)+'</span><span>'+esc(a.c)+'</span></div></div></div>';
+}
+
+function viewCard(v, full){
+  var badge = v.tier===1?'<span class="badge b1">专业</span>':(v.tier===2?'<span class="badge b2t">官媒</span>':'<span class="badge b3">民间</span>');
+  var bias = v.bias ? '<span class="badge b3">'+esc(BIAS[v.bias]||v.bias)+'</span>' : '';
+  var h = '<div class="vcard"><div class="wh"><span class="who">'+esc(v.who)+'</span><span class="org">'+esc(v.org)+'</span>'+badge+bias+'</div>'+
+    '<div class="q">'+esc(v.quote)+'</div>'+
+    '<div class="mt"><span class="st">'+esc(v.stance)+'</span><span>'+esc(v.date)+'</span>'+
+    '<span>'+esc(v.src)+'</span></div>';
+  if(v.vs && full) h += '<div class="mt"><span style="color:#9BE8F5">vs 一致预期：'+esc(v.vs)+'</span></div>';
+  if(v.claim) h += '<div class="claim"><b>入账条件</b> '+esc(v.claim.cond)+'<br><b>到期</b> <span class="dl">'+esc(v.claim.deadline)+'</span> · <b>状态</b> 未结算（'+esc(v.claim.note)+'）</div>';
+  return h+'</div>';
+}
+
+function chainHTML(c){
+  var h = '<div class="ec-h"><h6>TRANSMISSION · 事件传导链</h6><span class="sp">'+c.nodes.length+' 环节 / '+c.gauges.length+' 指标'+(c.log&&c.log.length?' · 含链条回执':'')+'</span></div>';
+  h += '<div class="ec-from"><b>事件起点</b> '+esc(c.from)+'</div>';
+  if(c.nodes.length){
+    h += '<div class="nodes">'+c.nodes.map(function(n){
+      var lbl={up:'利多',down:'利空',warn:'待定'}[n.d];
+      return '<div class="nd '+n.d+'"><b>'+esc(n.t)+'</b><em>'+lbl+'</em><p>'+esc(n.w)+'</p></div>';
+    }).join('')+'</div>';
+  } else {
+    h += '<div class="empty">本条尚未人工挂载传导链<br>传导链是人工维护结构，不由更新包自动生成</div>';
+  }
+  if(c.gauges.length){
+    h += '<table class="gt"><thead><tr><th>观察指标</th><th>当前基准</th><th>触发值</th><th>频率</th></tr></thead><tbody>'+
+      c.gauges.map(function(g){return '<tr><td class="n">'+esc(g.n)+'</td><td class="b">'+esc(g.b)+'</td><td class="t">'+esc(g.t)+'</td><td class="f">'+esc(g.f)+'</td></tr>';}).join('')+
+      '</tbody></table>';
+  }
+  if(c.chainNote) h += '<div class="ec-fail">'+esc(c.chainNote)+'</div>';
+  if(c.fail) h += '<div class="ec-fail"><b>失效条件 ·</b> '+esc(c.fail)+'</div>';
+  if(c.log&&c.log.length){
+    h += '<div style="margin-top:7px"><div style="font-size:10.4px;letter-spacing:1.2px;color:#F2C48F;margin-bottom:4px">链条回执 · 已经发生的检验</div>'+
+      c.log.map(function(x){
+        var m={hit:'兑现',miss:'失效',partial:'部分',wait:'待验'}[x.res]||'待验';
+        return '<div style="display:flex;gap:7px;padding:4px 8px;background:rgba(12,30,50,.5);margin-bottom:3px;font-size:10.2px"><span class="mono" style="color:#9FBACB;flex:none">'+esc(x.date)+'</span><span class="st '+(x.res==='partial'?'wait':'')+'" style="flex:none">'+m+'</span><span style="color:#C9DCE8;line-height:1.45">'+esc(x.txt)+'</span></div>';
+      }).join('')+'</div>';
+  }
+  return '<div class="ec">'+h+'</div>';
+}
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = Object.keys(CHAINS).map(function(k,i){
+    return '<button data-k="'+k+'"'+(i===0?' class="on"':'')+'>'+esc(CHAINS[k].name)+'</button>';
+  }).join('');
+  document.querySelectorAll('#tabs button').forEach(function(b){
+    b.addEventListener('click', function(){ renderDet(b.getAttribute('data-k')); });
+  });
+}
+
+function renderDet(k){
+  var c = CHAINS[k];
+  var h = '<div class="det-h"><div class="ti">'+esc(c.title)+'</div></div>'+
+    '<div style="font-size:10.2px;color:#8FAFC2;margin:-4px 0 8px">'+esc(c.dt)+'</div>';
+  h += chainHTML(c);
+  if(c.views.length){
+    h += '<div class="vc"><div class="vc-h"><h6>OBSERVATION MATRIX · 观察矩阵</h6><span class="sp">'+c.views.length+' 条 · 全部带出处</span></div>'+
+      c.views.map(function(v){return viewCard(v,true);}).join('')+'</div>';
+  } else {
+    h += '<div class="vc"><div class="vc-h"><h6>OBSERVATION MATRIX · 观察矩阵</h6></div><div class="empty">本条尚无可核验观点</div></div>';
+  }
+  document.getElementById('det').innerHTML = h;
+}
+
+function renderCal(){
+  document.getElementById('cal').innerHTML = CAL.map(function(c){
+    return '<div class="cal-i"><span class="dt">'+esc(c.d)+'</span><span class="tx">'+esc(c.t)+'</span><span class="cd'+(c.hot?' hot':'')+'">'+c.days+'天</span></div>';
+  }).join('');
+}
+
+function renderLed(){
+  document.getElementById('ledCnt').textContent = LED.length + ' 条 · 全部未结算';
+  document.getElementById('led').innerHTML = LED.map(function(l){
+    return '<div class="led-i"><div class="led-h"><span class="w">'+esc(l.w)+'</span><span class="o">'+esc(l.o)+'</span><span class="dl">'+esc(l.dl)+'</span></div>'+
+      '<div class="led-p">'+esc(l.p)+'</div>'+
+      '<div class="led-s"><span class="st '+esc(l.stc)+'">'+esc(l.st)+'</span><span>'+esc(l.k)+'</span></div>'+
+      '<div class="led-pct">验证条件：'+esc(l.v)+'</div></div>';
+  }).join('');
+}
+
+document.getElementById('laneTech').innerHTML = TECH.map(function(a){return itHTML(a,false);}).join('');
+document.getElementById('laneFin').innerHTML = FIN.map(function(a){return itHTML(a,true);}).join('');
+renderCal(); renderLed(); renderTabs(); renderDet('d4');
+
+/* 右栏观察矩阵：财经观点摘编 */
+var ALLV = [];
+['u1216p','u1216b'].forEach(function(k){ CHAINS[k].views.forEach(function(v){ ALLV.push(v); }); });
+document.getElementById('views').innerHTML = ALLV.map(function(v){return viewCard(v,false);}).join('');
+</script>
+</body></html>

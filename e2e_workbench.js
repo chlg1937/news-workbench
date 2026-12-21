@@ -1,0 +1,354 @@
+// 临时端到端测试：真实浏览器（Edge headless + CDP）驱动工作台关键流程
+const { spawn } = require('child_process');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const PORT = 9331;
+const PROF = path.join(os.tmpdir(), 'edgeprof_e2e_run_' + Date.now());
+const URL = 'http://127.0.0.1:8756/';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function getJSON(url) {
+  return new Promise((res, rej) => {
+    http.get(url, r => {
+      let s = '';
+      r.on('data', d => s += d);
+      r.on('end', () => { try { res(JSON.parse(s)); } catch (e) { rej(e); } });
+    }).on('error', rej);
+  });
+}
+
+(async () => {
+  const edge = spawn(EDGE, [
+    '--headless=new', '--remote-debugging-port=' + PORT, '--user-data-dir=' + PROF,
+    '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--window-size=1680,980', 'about:blank'
+  ], { stdio: 'ignore' });
+
+  let target = null;
+  for (let i = 0; i < 40 && !target; i++) {
+    await sleep(300);
+    try {
+      const list = await getJSON('http://127.0.0.1:' + PORT + '/json/list');
+      target = list.find(t => t.type === 'page');
+    } catch (e) {}
+  }
+  if (!target) { console.log('FAIL: 没能连上浏览器调试端口'); edge.kill(); process.exit(1); }
+
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
+
+  let seq = 0; const pend = new Map(); const errors = [];
+  ws.addEventListener('message', ev => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+    if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails;
+      errors.push('exception: ' + (d.exception && d.exception.description ? d.exception.description : d.text));
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+      errors.push('console.error: ' + m.params.args.map(a => a.value || a.description || '').join(' '));
+    }
+  });
+  const send = (method, params) => new Promise(res => { const i = ++seq; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params: params || {} })); });
+  async function evalJS(expr) {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) throw new Error('eval: ' + JSON.stringify(r.result.exceptionDetails));
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  }
+  async function waitFor(fn, timeout, label) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < timeout) {
+      let v = false;
+      try { v = await evalJS('(' + fn.toString() + ')()'); } catch (e) {}
+      if (v) return v;
+      await sleep(250);
+    }
+    throw new Error('超时：' + label);
+  }
+  const results = [];
+  function chk(name, ok, extra) { results.push({ name, ok: !!ok, extra }); console.log((ok ? '  ✓ ' : '  ✗ ') + name + (extra !== undefined ? '  → ' + extra : '')); }
+
+  try {
+    await send('Runtime.enable');
+    await send('Page.enable');
+    await send('Page.navigate', { url: URL });
+    await waitFor(() => document.readyState === 'complete' && !!document.getElementById('nwSearch'), 15000, '页面加载');
+    await sleep(800);
+
+    // 1. 首页基础
+    const base = await evalJS('(function(){var g=document.querySelector(".nwgrid");var cs=document.querySelectorAll(".tb-chips a");return {title:document.title,cards:document.querySelectorAll(".nwgrid .ni").length,chips:cs.length,tf:!!document.getElementById("chipTF"),coll:!!document.getElementById("chipCollect"),top:!!document.getElementById("chipTopic"),live:!!document.getElementById("chipLive"),brief:!!document.getElementById("chipBrief"),briefN:((document.getElementById("briefN")||{}).textContent||""),chipsH:cs.length>1?Math.round(cs[cs.length-1].getBoundingClientRect().top-cs[0].getBoundingClientRect().top):99}})()');
+    chk('页面标题正确', base.title === '全球新闻情报工作台1.0版', base.title);
+    chk('首页七栏渲染正常（≥20 条）', base.cards >= 20, base.cards + ' 条');
+    chk('顶栏芯片 ≥10 枚', base.chips >= 10, base.chips);
+    chk('科技财经 / 实时快讯 / 每日简报 / 我的收录 / 装备专题 入口在位', base.tf && base.live && base.brief && base.coll && base.top);
+    const briefN0 = await waitFor(function () { var b = document.getElementById('briefN'); return b && /^\d+$/.test(b.textContent.trim()) && +b.textContent >= 20 ? +b.textContent : false; }, 5000, '每日简报徽标').catch(function () { return 0; });
+    chk('每日简报入口在位且徽标显示四线高/中风险合计', base.brief && briefN0 >= 20, briefN0 + ' 条');
+    chk('顶栏 ' + base.chips + ' 枚芯片单行不换行', base.chipsH < 20, 'top差 ' + base.chipsH + 'px');
+
+    // 1b. 打开即实时：自动抓官方源（无需手工更新），并验证「实时快讯」视图
+    const liveAuto = await waitFor(() => {
+      var n = document.getElementById('liveN'), c = document.getElementById('chipLive');
+      return n && /^\d+$/.test(n.textContent.trim()) && +n.textContent >= 50 && c ? { n: +n.textContent, title: c.title } : false;
+    }, 25000, '打开页面自动抓取实时快讯');
+    chk('打开即抓：实时快讯徽标显示官方源条数', liveAuto.n >= 50, liveAuto.n + ' 条');
+    chk('打开即抓：chip 标题含抓取时间与 3 分钟自动刷新说明', /上次抓取\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(liveAuto.title) && /每 3 分钟自动刷新/.test(liveAuto.title), liveAuto.title);
+    const liveApi = await evalJS('(async function(){var r=await fetch("/api/live");var j=await r.json();var bad=[],hosts={};(j.items||[]).forEach(function(x){try{var h=new URL(x.url).hostname;hosts[h]=(hosts[h]||0)+1;if(!/(^|\\.)(cctv\\.com|cctv\\.cn|chinanews\\.com\\.cn|gov\\.cn|cea\\.gov\\.cn|fmprc\\.gov\\.cn|mfa\\.gov\\.cn|mod\\.gov\\.cn|81\\.cn|ccg\\.gov\\.cn|gwytb\\.gov\\.cn)$/.test(h))bad.push(h)}catch(e){bad.push("badurl")}});return {ok:!!j.ok,n:(j.items||[]).length,bad:bad.length,hosts:Object.keys(hosts),ch:(j.channels||[]).length,src:(j.sources||[]).length,dup:j.dupSkipped||0,chNames:(j.channels||[]).map(function(c){return c.name}),srcOk:(j.sources||[]).filter(function(s){return s.ok&&s.n>0}).length,allTitled:(j.items||[]).every(function(x){return x.title&&x.time&&/^https?:\\/\\//.test(x.url)})}})()');
+    chk('实时接口 /api/live 返回快讯且字段完整（标题/时间/链接）', liveApi.ok && liveApi.n >= 50 && liveApi.allTitled, liveApi.n + ' 条 / ' + liveApi.src + ' 源');
+    chk('实时接口：所有链接均属官方域名（央视/中新网/政府网/地震局/外交部/国防部网/中国军网/军网战区/海警局/台办）', liveApi.bad === 0 && liveApi.hosts.length >= 3, liveApi.hosts.join(','));
+    chk('实时接口：十源全部有货且外交/国防/军事/台海/海警频道在位', liveApi.src === 10 && liveApi.srcOk === 10 && ['外交', '国防', '军事', '台海', '海警'].every(function(c){return liveApi.chNames.indexOf(c) >= 0}), liveApi.src + ' 源 / 有效 ' + liveApi.srcOk + ' / ' + liveApi.chNames.filter(function(n){return ['外交','国防','军事','台海','海警'].indexOf(n)>=0}).join('+'));
+    chk('实时接口：返回频道（≥12）与跨源去重统计', liveApi.ch >= 12 && liveApi.dup > 0, liveApi.ch + ' 频道 / 去重 ' + liveApi.dup);
+
+    await evalJS('(function(){document.getElementById("chipLive").click();return 1})()');
+    await sleep(500);
+    const lv = await evalJS('(function(){var g=document.getElementById("nwGrid");var cols=g.querySelectorAll(".tfcol.lvcol");var items=g.querySelectorAll(".lvcol .lvitem");var stat=cols[1];var tabs=g.querySelectorAll(".lvt");var first=items[0];return {tf:g.classList.contains("tfmode"),cols:cols.length,n:items.length,stat:stat?stat.querySelectorAll(".crow").length:0,tabs:tabs.length,activeChip:!!document.querySelector(".tb-chips a.on#chipLive"),w1:cols[0]?Math.round(cols[0].getBoundingClientRect().width):0,w2:cols[1]?Math.round(cols[1].getBoundingClientRect().width):0,firstCh:first?((first.querySelector(".lvch")||{}).textContent||""):"",firstSrc:first?((first.querySelector(".lvsrc")||{}).textContent||""):"",firstTitle:first?((first.querySelector("h5")||{}).textContent||"").slice(0,30):"",statTxt:(cols[1]?cols[1].textContent:"").replace(/\\s+/g," ")}})()');
+    chk('实时快讯视图：两列通栏且左列有条目', lv.tf && lv.cols === 2 && lv.n >= 20 && Math.abs(lv.w1 - lv.w2) <= 2, lv.n + ' 条 / ' + lv.w1 + ':' + lv.w2);
+    chk('实时快讯视图：十源状态面板与频道筛选在位', lv.stat === 10 && lv.tabs >= 12, lv.stat + ' 源 / ' + lv.tabs + ' 频道');
+    chk('实时快讯视图：顶栏 chip 点亮且首条带来源/标题', lv.activeChip && lv.firstSrc && lv.firstTitle.length >= 6, lv.firstCh + ' · ' + lv.firstSrc + ' · ' + lv.firstTitle);
+    chk('实时快讯视图：口径写明未人工核编、不计入库内条数', /未人工核编/.test(lv.statTxt) && /不计入库内条数与板块统计/.test(lv.statTxt), '口径说明在位');
+
+    // 频道筛选
+    const chTest = await evalJS('(function(){var t=document.querySelector(".lvt[data-lvch=\\"要闻\\"]")||document.querySelectorAll(".lvt")[1];if(!t)return null;var ch=t.getAttribute("data-lvch");t.click();var items=document.querySelectorAll(".lvcol .lvitem");var chs={};items.forEach(function(x){var c=(x.querySelector(".lvch")||{}).textContent||"";chs[c]=(chs[c]||0)+1});return {ch:ch,n:items.length,chs:Object.keys(chs)}})()');
+    chk('实时快讯：频道筛选只留该频道', !!chTest && chTest.n > 0 && chTest.chs.length === 1 && chTest.chs[0] === chTest.ch, chTest ? chTest.ch + ' → ' + chTest.n + ' 条' : 'no tab');
+    await evalJS('(function(){var t=document.querySelector(".lvt[data-lvch=\\"all\\"]");if(t)t.click();return 1})()');
+    await sleep(200);
+    const allN = await evalJS('(function(){return document.querySelectorAll(".lvcol .lvitem").length})()');
+
+    // 视图内关键词过滤（只过滤快讯，不弹联网浮层）
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.focus();i.value="中国";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(800);
+    const lvQ = await evalJS('(function(){var items=document.querySelectorAll(".lvcol .lvitem");var hit=0;items.forEach(function(x){if(/中国/.test(x.textContent))hit++});var p=document.getElementById("webPanel");return {n:items.length,hit:hit,webOpen:!!(p&&p.classList.contains("on")&&(function(){var w=document.getElementById("webPanel");return w&&w.classList.contains("live")})()),chipOn:!!document.querySelector(".tb-chips a.on#chipLive")}})()');
+    chk('实时快讯：视图内关键词过滤（只过滤快讯，不弹联网浮层）', lvQ.n > 0 && lvQ.n < allN && lvQ.hit === lvQ.n && !lvQ.webOpen && lvQ.chipOn, lvQ.n + ' / ' + allN + ' 条');
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));i.blur();return 1})()');
+    await sleep(300);
+
+    // 点条目读全文（可收进库按钮可见），Esc 关闭
+    await evalJS('(function(){var it=document.querySelector(".lvcol .lvitem");if(it)it.click();return 1})()');
+    const artLv = await waitFor(() => {
+      var b = document.getElementById('artBox');
+      if (!b || !b.classList.contains('on')) return false;
+      var body = document.getElementById('artBody');
+      var done = body.querySelectorAll('.art-p').length > 0 || body.querySelector('.art-fail');
+      if (!done) return false;
+      var sv = document.getElementById('artSave');
+      return { ps: body.querySelectorAll('.art-p').length, saveShown: getComputedStyle(sv).display !== 'none', title: document.getElementById('artTitle').textContent.slice(0, 24) };
+    }, 20000, '实时快讯条目读全文');
+    chk('实时快讯：点条目弹出全文阅读层且「＋ 收进库」可见', artLv.ps > 0 && artLv.saveShown, artLv.ps + ' 段 / ' + artLv.title);
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(250);
+
+    // 立即刷新
+    const rf0 = await evalJS('(function(){var b=document.querySelector("[data-act=\\"live-refresh\\"]");if(!b)return null;b.click();return {txt:b.textContent}})()');
+    const rf1 = await waitFor(() => {
+      var b = document.querySelector('[data-act="live-refresh"]');
+      var st = document.querySelector('.lvstat .fcnt');
+      return b && b.textContent.trim() === '立即刷新' && st && st.textContent.trim() === 'LIVE' ? { txt: b.textContent.trim() } : false;
+    }, 25000, '立即刷新完成');
+    chk('实时快讯：立即刷新可重新抓取并恢复 LIVE', !!rf0 && rf1.txt === '立即刷新' && await evalJS('(function(){return document.querySelectorAll(".lvcol .lvitem").length})()') >= 20, '刷新完成');
+
+    // 1c. 每日简报视图：四条主线要点 + 热点态势对比 + 快照 + 导出
+    await evalJS('(function(){document.getElementById("chipBrief").click();return 1})()');
+    await sleep(450);
+    const bf = await evalJS('(function(){var g=document.getElementById("nwGrid");var cols=g.querySelectorAll(".nwcol.tfcol");var secs=g.querySelectorAll(".bfcol .brief-sec");var items=g.querySelectorAll(".bfcol .brief-i");var ht=g.querySelectorAll(".bfstat .bh-table tbody tr");var bn=document.getElementById("briefN");var snap={};try{snap=JSON.parse(localStorage.getItem("monitor.hot.snap.v1")||"{}")}catch(e){}var days=Object.keys(snap).sort();var mk=function(n){return String(n).padStart(2,"0")};var dd=new Date(Date.now()+8*3600*1000);var today=dd.getUTCFullYear()+"-"+mk(dd.getUTCMonth()+1)+"-"+mk(dd.getUTCDate());var per=[];secs.forEach(function(s){per.push(s.querySelectorAll(".brief-i").length)});return {tf:g.classList.contains("tfmode"),cols:cols.length,secs:secs.length,items:items.length,per:per,ht:ht.length,ops:g.querySelectorAll(".brief-ops button").length,chipOn:!!document.querySelector(".tb-chips a.on#chipBrief"),bn:bn?bn.textContent.trim():"",head:(cols[0]?cols[0].querySelector("h4"):{textContent:""}).textContent.replace(/\\s+/g," ").trim().slice(0,40),prevTxt:(g.querySelector(".bfstat .tfgrp b")||{textContent:""}).textContent,hasTable:!!g.querySelector(".bfstat .bh-table"),w1:cols[0]?Math.round(cols[0].getBoundingClientRect().width):0,w2:cols[1]?Math.round(cols[1].getBoundingClientRect().width):0,snapDay:days.indexOf(today)>=0,snapN:days.length?Object.keys(snap[days[days.length-1]].hot||{}).length:0,snapActive:days.length?(snap[days[days.length-1]].active||0):0,hotChg:Array.prototype.map.call(ht,function(r){return r.cells[3].textContent}).join(",")}})()');
+    chk('每日简报视图：两列通栏（四条主线 + 热点态势）', bf.tf && bf.cols === 2 && Math.abs(bf.w1 - bf.w2) <= 2, bf.w1 + ':' + bf.w2 + ' / ' + bf.head);
+    chk('每日简报：四条主线各取 3–5 条高/中风险条目', bf.secs === 4 && bf.items >= 12 && bf.items <= 20 && bf.per.every(function (n) { return n >= 3 && n <= 5; }), bf.per.join(' / '));
+    chk('每日简报：热点态势表 14 行 + 导出/复制按钮在位', bf.hasTable && bf.ht === 14 && bf.ops === 2, bf.ht + ' 行 / ' + bf.ops + ' 按钮');
+    chk('每日简报：chip 点亮且徽标显示四线高/中风险合计', bf.chipOn && /^\d+$/.test(bf.bn) && +bf.bn >= 20, bf.bn + ' 条');
+    chk('每日简报：首次生成显示「暂无昨日基线」且较上次列为 —', /首次生成/.test(bf.prevTxt) && bf.hotChg === Array(14).fill('—').join(','), bf.prevTxt + ' ｜ ' + bf.hotChg.slice(0, 20));
+    chk('每日简报：当日热点快照已写入 localStorage（14 热点 + 活跃数）', bf.snapDay && bf.snapN === 14 && bf.snapActive >= 8, '快照 ' + bf.snapDay + ' / 热点 ' + bf.snapN + ' / 活跃 ' + bf.snapActive);
+    await evalJS('(function(){var b=document.querySelector(".brief-ops [data-act=\\"brief-export\\"]");if(b)b.click();return 1})()');
+    await sleep(300);
+    const bfEx = await evalJS('(function(){var t=document.getElementById("upToast");return {on:!!(t&&t.classList.contains("on")),txt:t?t.textContent:""}})()');
+    chk('每日简报：导出 Markdown 触发下载并提示文件名', bfEx.on && /已导出每日简报：每日简报_\d{4}-\d{2}-\d{2}\.md/.test(bfEx.txt), bfEx.txt);
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.focus();i.value="中国";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(450);
+    const bfQ = await evalJS('(function(){var g=document.getElementById("nwGrid");var items=g.querySelectorAll(".bfcol .brief-i");var all=0;items.forEach(function(x){all+= /中国/.test(x.textContent)?1:0});return {n:items.length,hit:all,secs:g.querySelectorAll(".bfcol .brief-sec").length,tf:g.classList.contains("tfmode"),chipOn:!!document.querySelector(".tb-chips a.on#chipBrief")}})()');
+    chk('每日简报：视图内关键词过滤生效且保持简报模式', bfQ.tf && bfQ.chipOn && bfQ.secs === 4 && bfQ.n >= 1 && bfQ.n < bf.items, bfQ.n + ' / ' + bf.items + ' 条（含关键词 ' + bfQ.hit + '）');
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));i.blur();return 1})()');
+    await sleep(400);
+    await evalJS('(function(){var it=document.querySelector(".bfcol .brief-i");if(it)it.click();return 1})()');
+    const bfDlg = await waitFor(function () { var d = document.getElementById('dlg'); if (!d || getComputedStyle(d).display === 'none') return false; var t = (document.getElementById('dlgTitle') || {}).textContent || ''; return t.length >= 4 ? { title: t.slice(0, 26) } : false; }, 6000, '简报条目详情').catch(function () { return null; });
+    chk('每日简报：点条目可打开详情弹层', !!(bfDlg && bfDlg.title), bfDlg && bfDlg.title);
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(300);
+
+    // 退出恢复七栏
+    await evalJS('(function(){var a=document.querySelectorAll(".tb-chips a");for(var i=0;i<a.length;i++){if(a[i].textContent.trim()==="总览"){a[i].click();break;}}return 1})()');
+    await sleep(300);
+    const backHome = await evalJS('(function(){var g=document.getElementById("nwGrid");return {tf:g.classList.contains("tfmode"),cards:g.querySelectorAll(".ni").length}})()');
+    chk('退出实时快讯恢复七栏', !backHome.tf && backHome.cards >= 20, backHome.cards + ' 条');
+
+    // 2. 输入即搜（防抖后自动联网）
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.focus();i.value="会宁地震";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    const live = await waitFor(() => {
+      var p = document.getElementById('webPanel');
+      if (!p || p.style.display === 'none' || !p.classList.contains('live')) return false;
+      var n = p.querySelectorAll('.web-item').length;
+      return n > 0 ? { n: n, mask: getComputedStyle(document.getElementById('webMask')).display } : false;
+    }, 20000, '输入即搜浮层出结果');
+    chk('输入即搜：防抖后浮层自动出现且有结果', live.n > 0, live.n + ' 条');
+    chk('输入即搜：不弹遮罩（非模态）', live.mask === 'none', 'mask=' + live.mask);
+
+    // 3. 历史浮层（清空输入 + 聚焦）
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(300);
+    const hp = await evalJS('(function(){var p=document.getElementById("hsPanel");var h=p.querySelectorAll("#hsHist .hs-chip").length;var t=p.querySelectorAll("#hsHot .hs-chip").length;return {show:p.classList.contains("on")||getComputedStyle(p).display!=="none",h:h,t:t}})()');
+    chk('历史浮层：最近搜索已记录 ≥1 条', hp.h >= 1, hp.h);
+    chk('历史浮层：热门关键词 ≥5 个', hp.t >= 5, hp.t);
+    await evalJS('(function(){document.getElementById("nwSearch").blur();return 1})()');
+
+    // 4. 回车 → 模态检索 → 点条目读全文
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="美联储";i.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));return 1})()');
+    const modal = await waitFor(() => {
+      var p = document.getElementById('webPanel');
+      var n = p.querySelectorAll('.web-item').length;
+      return (p.style.display !== 'none' && !p.classList.contains('live') && n > 0) ? { n: n } : false;
+    }, 20000, '模态检索面板');
+    chk('回车触发模态联网检索', modal.n > 0, modal.n + ' 条');
+
+    // 点第一条标题 → 读全文
+    await evalJS('(function(){var p=document.getElementById("webPanel");var a=p.querySelector(".web-item .web-link");a.click();return 1})()');
+    const art = await waitFor(() => {
+      var b = document.getElementById('artBox');
+      if (!b || getComputedStyle(b).display === 'none') return false;
+      var ps = b.querySelectorAll('.art-p').length;
+      return ps > 0 ? { ps: ps, info: (document.getElementById('artInfo')||{}).textContent || '', title: (document.getElementById('artTitle')||{}).textContent || '' } : false;
+    }, 20000, '全文阅读层');
+    chk('点条目 → 全文阅读层弹出并渲染正文', art.ps >= 1, art.ps + ' 段 / ' + art.info.slice(0, 40));
+
+    await sleep(400);
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    if (shot.result && shot.result.data) fs.writeFileSync(path.join(os.tmpdir(), 'e2e_workbench.png'), Buffer.from(shot.result.data, 'base64'));
+
+    // 5. 全文层内一键收录
+    await evalJS('(function(){var b=document.getElementById("artSave");b.click();return 1})()');
+    const colled = await waitFor(() => {
+      var n = (document.getElementById('collN') || {}).textContent;
+      var b = document.getElementById('artSave');
+      return (n === '1' && b && /已收录/.test(b.textContent)) ? { n: n, txt: b.textContent } : false;
+    }, 8000, '一键收录');
+    chk('全文层内一键收录成功（徽标 1）', colled.n === '1', colled.txt);
+
+    // Esc 一层：只关全文，检索面板仍在
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(300);
+    const afterEsc = await evalJS('(function(){return {art:getComputedStyle(document.getElementById("artBox")).display, web:document.getElementById("webPanel").style.display, live:document.getElementById("webPanel").classList.contains("live")}})()');
+    chk('Esc 先关全文层', afterEsc.art === 'none', afterEsc.art);
+    chk('Esc 后检索面板仍在', afterEsc.web !== 'none' && !afterEsc.live, 'display=' + afterEsc.web);
+
+    // 6. 切「我的收录」视图 → 条目在、板块统计在
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));var c=document.getElementById("chipCollect");c.click();return 1})()');
+    const cview = await waitFor(() => {
+      var items = document.querySelectorAll('.cflow .citem').length;
+      return items >= 1 ? { items: items, ops: document.querySelectorAll('.cops .cbtn').length } : false;
+    }, 5000, '我的收录视图');
+    chk('「我的收录」视图显示已收录条目', cview.items === 1, cview.items + ' 条');
+    chk('收录视图操作按钮（刷新/导出/清空）在位', cview.ops >= 3, cview.ops);
+
+    // 收录条目可读全文
+    await evalJS('(function(){var all=document.querySelectorAll(".cflow .citem .cbtn");for(var i=0;i<all.length;i++){if(/读全文/.test(all[i].textContent)){all[i].click();break;}}return 1})()');
+    const cart = await waitFor(() => {
+      var b = document.getElementById('artBox');
+      if (!b || getComputedStyle(b).display === 'none') return false;
+      var ps = b.querySelectorAll('.art-p').length;
+      return ps > 0 ? { ps: ps } : false;
+    }, 15000, '收录条目读全文');
+    chk('「我的收录」条目可再次打开全文', cart.ps >= 1, cart.ps + ' 段');
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(300);
+
+    // 行内移除
+    await evalJS('(function(){var b=document.querySelector(".cflow .citem [data-act=coll-del]");b.click();return 1})()');
+    const removed = await waitFor(() => {
+      var n = (document.getElementById('collN') || {}).textContent;
+      return n === '0' ? { n: n } : false;
+    }, 6000, '移除收录');
+    chk('行内移除收录成功（徽标归 0）', removed.n === '0', removed.n);
+
+    // 6b. 装备专题视图（国内重大创新 + 能源装备）
+    // 先退出「我的收录」视图回总览，再点一次「更新」拉取 news.js（含周度盘点等新条目）
+    await evalJS('(function(){var a=document.querySelectorAll(".tb-chips a");for(var i=0;i<a.length;i++){if(a[i].textContent.trim()==="总览"){a[i].click();break;}}return 1})()');
+    await sleep(400);
+    await evalJS('(function(){document.getElementById("railUpdate").click();return 1})()');
+    const upd = await waitFor(() => {
+      var b = document.getElementById('railUpdate');
+      return b && b.title.indexOf('最后更新') >= 0 ? { t: b.title } : false;
+    }, 30000, '更新包拉取完成');
+    chk('更新包已拉取（railUpdate 标题含最后更新）', upd && /最后更新\s+\d{4}-\d{2}-\d{2}/.test(upd.t), upd && upd.t);
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="周度盘点";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    const weekly = await waitFor(() => !!document.querySelector('.nwgrid .ni[data-k="u1213w"]'), 6000, '周度盘点卡片').catch(() => false);
+    chk('周度盘点条目已并入页面（卡片 data-k=u1213w）', weekly);
+    // 6b-2. 误挂回归：会宁震区「恢复供电」条目不得挂到「算力—电力」脉络
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="会宁震区全面恢复供电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    const qCard = await waitFor(() => !!document.querySelector('.nwgrid .ni[data-k="u1216z"]'), 6000, '会宁供电条目卡片').catch(() => false);
+    chk('会宁震区恢复供电条目可见（data-k=u1216z）', qCard);
+    if (qCard) {
+      await evalJS('(function(){document.querySelector(\'.nwgrid .ni[data-k="u1216z"]\').click();return 1})()');
+      const quake = await waitFor(() => {
+        var d = document.getElementById('dlg');
+        if (!d || getComputedStyle(d).display === 'none') return false;
+        var v = (document.getElementById('dlgViews') || {}).textContent || '';
+        return { on: true, title: (document.getElementById('dlgTitle') || {}).textContent || '', f5: /算力—电力/.test(v), lattice: /CONTEXT LATTICE/.test(v) };
+      }, 6000, '会宁条目详情弹层').catch(() => null);
+      chk('会宁震区条目详情可打开', !!(quake && quake.on && /会宁/.test(quake.title)), quake && quake.title.slice(0, 26));
+      chk('会宁震区条目不再误挂「算力—电力」脉络', !!(quake && !quake.f5 && !quake.lattice), quake && ('f5=' + quake.f5 + ' lattice=' + quake.lattice));
+      await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+      await sleep(300);
+    }
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(500);
+    await evalJS('(function(){document.getElementById("chipTopic").click();return 1})()');
+    await sleep(500);
+    const topic = await evalJS('(function(){var g=document.getElementById("nwGrid");var ai=g.querySelector(".tfcol.innov"),ae=g.querySelector(".tfcol.energy");if(!ai||!ae)return null;return {tf:g.classList.contains("tfmode"),ni:ai.querySelectorAll(".ni").length,ne:ae.querySelectorAll(".ni").length,wi:Math.round(ai.getBoundingClientRect().width),we:Math.round(ae.getBoundingClientRect().width)}})()');
+    chk('装备专题视图：两列通栏（tfMode）', topic && topic.tf);
+    chk('装备专题 · 国内重大创新列有条目（≥7）', topic && topic.ni >= 7, topic && topic.ni + ' 条');
+    chk('装备专题 · 能源装备列有条目（≥8）', topic && topic.ne >= 8, topic && topic.ne + ' 条');
+    chk('装备专题 · 两列各占半幅', topic && topic.wi >= 300 && topic.we >= 300, topic && (topic.wi + ' / ' + topic.we));
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="核电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(350);
+    const topicQ = await evalJS('(function(){var ae=document.querySelector(".tfcol.energy");if(!ae)return -1;return ae.querySelectorAll(".ni").length})()');
+    chk('装备专题 · 视图内搜索过滤生效', topicQ >= 1 && topicQ < topic.ne, topicQ + ' 条');
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="恢复供电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(350);
+    const topicQuake = await evalJS('(function(){return document.querySelectorAll(\'.nwgrid .ni[data-k="u1216z"]\').length})()');
+    chk('装备专题 · 会宁震区供电稿不再混入（u1216z 卡片 0 张）', topicQuake === 0, topicQuake + ' 张');
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(350);
+
+    // 7. 清空搜索回到总览 → 聚焦追踪栏 12 张卡 + 点栏头打开追踪台
+    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(400);
+    await evalJS('(function(){var a=document.querySelectorAll(".tb-chips a");for(var i=0;i<a.length;i++){if(a[i].textContent.trim()==="总览"){a[i].click();break;}}return 1})()');
+    await sleep(500);
+    const trk = await evalJS('(function(){var g=document.querySelector(\'.nwcol[data-cat="focus"] .tkgrid\');if(!g)return null;var c=g.querySelectorAll(".tkc");return {n:c.length,h:c.length?Math.round(c[0].getBoundingClientRect().height):0,gh:Math.round(g.getBoundingClientRect().height),sh:g.scrollHeight}})()');
+    chk('聚焦追踪栏：12 条监测线', trk && trk.n === 12, trk && trk.n);
+    chk('追踪卡片高度自适应（≥44px）', trk && trk.h >= 44, trk && trk.h + 'px');
+    chk('追踪容器可滚动查看全部 12 卡', trk && (trk.sh > trk.gh), trk && (trk.sh + ' > ' + trk.gh));
+
+    await evalJS('(function(){var t=document.querySelector(".nwcol[data-cat=\\"focus\\"] .tk-open");t.click();return 1})()');
+    await sleep(600);
+    const dlg = await evalJS('(function(){var d=document.getElementById("dlg");var on=getComputedStyle(d).display!=="none";var cat=(document.getElementById("dlgCat")||{}).textContent||"";var ts=document.querySelectorAll("#dlg [data-t]").length;return {on:on,cat:cat,ts:ts}})()');
+    chk('点栏头打开「追踪台」', dlg.on && /聚焦追踪/.test(dlg.cat), dlg.cat + ' / 主题按钮 ' + dlg.ts);
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(300);
+
+    // 8. 服务端收录落盘归零
+    await sleep(600);
+    const disk = await getJSON('http://127.0.0.1:8756/api/collected');
+    chk('collected.json 已同步归零', disk.ok && disk.count === 0, JSON.stringify({ ok: disk.ok, count: disk.count }));
+
+    // 9. 页面零报错
+    chk('真实浏览器全程零脚本报错', errors.length === 0, errors.length ? JSON.stringify(errors.slice(0, 3)) : 'errors: []');
+  } catch (e) {
+    console.log('  ✗ 异常中断: ' + e.message);
+    results.push({ name: '异常中断', ok: false });
+  }
+
+  const pass = results.filter(r => r.ok).length, fail = results.length - pass;
+  console.log('\n端到端：' + pass + ' 通过 / ' + fail + ' 失败');
+  try { ws.close(); } catch (e) {}
+  try { edge.kill(); } catch (e) {}
+  setTimeout(() => { try { fs.rmSync(PROF, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0); }, 800);
+})();
