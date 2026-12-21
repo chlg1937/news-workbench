@@ -861,8 +861,26 @@ function ghSaveSnap(field, data) {
   try {
     const old = ghLoadSnap() || {};
     old[field] = { ts: Date.now(), data: data };
-    fs.writeFileSync(GH_SNAP_FILE, JSON.stringify(old, null, 1), 'utf8');
+    const tmp = GH_SNAP_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(old, null, 1), 'utf8');
+    fs.renameSync(tmp, GH_SNAP_FILE);
   } catch (e) { /* 快照写失败不影响实时层 */ }
+}
+// 并发限量：避免 11 个 release 请求与 10 个官方源同时打满连接导致整批超时
+async function ghMapLimit(list, fn, limit) {
+  const out = new Array(list.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async () => {
+    while (cursor < list.length) {
+      const k = cursor++;
+      try { out[k] = await fn(list[k]); }
+      catch (e) {
+        try { await new Promise(r => setTimeout(r, 350)); out[k] = await fn(list[k]); }
+        catch (e2) { out[k] = null; }
+      }
+    }
+  }));
+  return out;
 }
 
 function ghFetchJson(url, timeout) {
@@ -946,12 +964,10 @@ async function liveGhTrend() {
 async function liveGhReleases() {
   const now = Date.now();
   if (!ghRelCache._ts || now - ghRelCache._ts > GH_REL_TTL) {
-    const results = await Promise.all(GH_REPOS.map(async r => {
-      try {
-        const j = await ghFetchJson(GH_API + '/repos/' + r.full + '/releases?per_page=3', 10000);
-        return Array.isArray(j) ? { repo: r, list: j } : null;
-      } catch (e) { return null; }
-    }));
+    const results = await ghMapLimit(GH_REPOS, async r => {
+      const j = await ghFetchJson(GH_API + '/repos/' + r.full + '/releases?per_page=3', 14000);
+      return Array.isArray(j) ? { repo: r, list: j } : null;
+    }, 3);
     const got = results.filter(Boolean);
     // 全部请求失败（限额 / 网络）：保留上次结果，且立即允许下次刷新重试，不把空结果缓存 4 小时
     if (!got.length) {
@@ -985,6 +1001,13 @@ async function liveGhReleases() {
       });
     });
     out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    // 请求成功但近 30 日无更新（或只命中旧仓库）：不要缓存空结果 4 小时，下次刷新重试并优先用快照
+    if (!out.length) {
+      ghRelCache._ts = 0;
+      const snap0 = ghLoadSnap();
+      if (snap0 && snap0.rel && snap0.rel.data && snap0.rel.data.length) { ghRelCache._ts = Date.now(); ghRelCache._data = snap0.rel.data; return snap0.rel.data; }
+      throw new Error('GitHub releases 暂无近 30 日更新');
+    }
     ghRelCache = { _ts: now, _data: out.slice(0, 14) };
     ghSaveSnap('rel', ghRelCache._data);
   }
