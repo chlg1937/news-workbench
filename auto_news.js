@@ -85,7 +85,7 @@ function pickCat(title, ch, region) {
   if (ch === '要闻' || ch === '国内') return region === '中国' ? 'domestic' : 'policy';
   if (ch === '政策') return 'domestic';
   if (ch === '财经' || ch === '科技') return 'industry';
-  if (ch === '应急') return 'news';
+  if (ch === '应急') return 'domestic'; // 应急类并入国内要闻，不再单设「重大新闻」
   if (ch === '法治') return 'domestic';
   return 'domestic';
 }
@@ -201,6 +201,10 @@ function loadStore(root) {
   try {
     const j = JSON.parse(fs.readFileSync(path.join(root, AUTO_FILE), 'utf8'));
     if (j && j.items && typeof j.items === 'object') {
+      Object.keys(j.items).forEach(k => {
+        const r = j.items[k];
+        if (r && r.cat === 'news') r.cat = (r.region === '中国' ? 'domestic' : 'policy');
+      });
       return { updatedAt: j.updatedAt || '', order: Array.isArray(j.order) ? j.order.filter(k => j.items[k]) : Object.keys(j.items), items: j.items };
     }
   } catch (e) { /* 首次运行无文件 */ }

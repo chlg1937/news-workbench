@@ -224,7 +224,7 @@
    "checkedAt": "2026-12-18 06:31"
   },
   "u1217lv01": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-17",
    "risk": "high",
@@ -2470,7 +2470,7 @@
    "checkedAt": "2026-12-17 14:29"
   },
   "u1217lv03": {
-   "cat": "news",
+   "cat": "policy",
    "region": "全球",
    "date": "12-17",
    "risk": "mid",

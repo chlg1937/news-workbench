@@ -240,7 +240,7 @@ chk('追踪卡片网格自适应高度（不再固定 4 行压扁）', /grid-aut
 chk('我的收录入口 chip 与计数在位', /id="chipCollect"/.test(s) && /id="collN"/.test(s));
 chk('联网结果带「＋ 收进库 / ✓ 已收录」按钮渲染', /class="web-save/.test(s) && /收进库/.test(s) && /已收录/.test(s));
 chk('收录视图样式在位（.tfcol.coll / .cflow / .citem）', /\.tfcol\.coll h4\{/.test(s) && /\.cflow\{/.test(s) && /\.cflow \.citem\{/.test(s));
-chk('收录不新增 CATS 栏目（仍为六板块）', (() => { const m = s.match(/var CATS = \[([\s\S]*?)\];/); return !!m && (m[1].match(/\{ k:/g) || []).length === 6; })());
+chk('收录不新增 CATS 栏目（五板块：重大新闻已并入国内 / 国际）', (() => { const m = s.match(/var CATS = \[([\s\S]*?)\];/); return !!m && (m[1].match(/\{ k:/g) || []).length === 5 && !/\{ k: 'news'/.test(m[1]); })());
 const srv = fs.existsSync(path.join(__dirname, 'websearch_server.js')) ? fs.readFileSync(path.join(__dirname, 'websearch_server.js'), 'utf8') : '';
 chk('服务端收录接口 /api/collected /api/collect /api/uncollect', ['/api/collected', '/api/collect', '/api/uncollect'].every(x => srv.indexOf(x) >= 0));
 chk('服务端收录写盘 collected.json（含去重与清空）', /COLL_FILE\s*=\s*path\.join\(ROOT,\s*'collected\.json'\)/.test(srv) && /body\.all === true/.test(srv) && /exists: true/.test(srv));
@@ -351,13 +351,17 @@ chk('实时源链接白名单校验 + 跨源去重 + 服务端缓存',
   /seenT\.has\(tk\)/.test(liveSrvCode) && /const LIVE_TTL = /.test(liveSrvCode) && /liveCache/.test(srv));
 chk('实时抓取只读：不写库内数据 / 不碰 collected.json',
   liveSrvCode.length > 500 && !/writeFileSync\([^)]*news/.test(liveSrvCode) && !/writeFileSync\([^)]*collected/.test(liveSrvCode) && !/news_inbox|news\.js|collected\.json/.test(liveSrvCode));
-chk('顶栏实时快讯 chip 在位且「我的收录」保持最末',
+chk('顶栏重组：重大新闻 / 实时快讯 / 装备专题芯片取消，简报快讯在位且「我的收录」保持最末',
   (() => {
-    const iTf = s.indexOf('id="chipTF"'), iLv = s.indexOf('id="chipLive"'), iTp = s.indexOf('id="chipTopic"'), iCo = s.indexOf('id="chipCollect"');
-    return iTf > 0 && iLv > iTf && iTp > iLv && iCo > iTp;
-  })() && /id="chipLive"[\s\S]{0,160}id="liveN"/.test(s));
-chk('实时快讯视图函数在位（renderLive / liveLoad / initLive / 页面加载即调用）',
-  /function renderLive\(/.test(s) && /function liveLoad\(/.test(s) && /function initLive\(/.test(s) &&
+    const tb = (s.match(/<nav class="tb-chips">[\s\S]*?<\/nav>/) || [''])[0];
+    const iTf = tb.indexOf('id="chipTF"'), iBn = tb.indexOf('id="chipBrief"'), iCo = tb.indexOf('id="chipCollect"');
+    const labels = tb.replace(/<em[\s\S]*?<\/em>/g, '').replace(/<[^>]+>/g, '|');
+    return iTf > 0 && iBn > iTf && iCo > iBn && !/id="chipLive"|id="chipTopic"/.test(tb) &&
+      labels.indexOf('重大新闻') < 0 && labels.indexOf('实时快讯') < 0 && labels.indexOf('装备专题') < 0 &&
+      labels.indexOf('简报快讯') > 0;
+  })() && /id="chipBrief"[\s\S]{0,160}?id="briefN"/.test(s));
+chk('实时快讯渲染已在合并视图内（livePanelsHTML / liveLoad / initLive / 页面加载即调用）',
+  /function livePanelsHTML\(/.test(s) && /function liveLoad\(/.test(s) && /function initLive\(/.test(s) &&
   /initLive\(\);\s*\n\s*renderNews\(''\)/.test(s) && /WEB_API \+ '\/api\/live'/.test(s));
 chk('实时自动刷新：每 3 分钟 + 切回页面/聚焦时重抓（仅在页面可见时）',
   /LIVE_INTERVAL = 180000/.test(s) && /setInterval\(function \(\) \{ if \(!document\.hidden\) liveLoad\(false\); \}, LIVE_INTERVAL\)/.test(s) &&
@@ -372,9 +376,9 @@ chk('实时快讯条目不伪造评级（无 lvl/risk 标签，按官方源原�
 chk('实时快讯条目可读全文并一键收进「我的收录」（collectLive → /api/collect）',
   /artCur\.live/.test(s) && /function collectLive\(/.test(s) && /function collectLive[\s\S]{0,1400}\/api\/collect/.test(s) &&
   /artCur\.live\)\s*\{ collectLive\(artCur\); paintArtSave\(\); return; \}/.test(s));
-chk('实时视图内输入只过滤快讯（不自动弹联网浮层），回车才联网检索',
-  /if \(liveViewOn\(\)\) \{ if \(webLiveMode\) closeWebPanel\(\); return; \}/.test(s) &&
-  /if \(LIVE_MODE\) \{[\s\S]{0,220}renderLive\(inp\.value\);[\s\S]{0,40}return;/.test(s));
+chk('视图大弹窗内输入只过滤本窗内容（不自动弹联网浮层），回车才联网检索',
+  /if \(VDLG\.kind\) \{ if \(webLiveMode\) closeWebPanel\(\); return; \}/.test(s) &&
+  /if \(VDLG\.kind\) \{[\s\S]{0,520}renderViewDlg\(inp\.value\);[\s\S]{0,40}return;/.test(s));
 chk('实时快讯口径提示在位（未人工核编 / 不计入库内统计）',
   /未人工核编/.test(s) && /不计入库内条数与板块统计/.test(s) && /官方源直连/.test(s));
 
@@ -382,16 +386,19 @@ chk('实时快讯口径提示在位（未人工核编 / 不计入库内统计）
 chk('视图大弹窗结构在位：#viewDlg / #vdGrid 两列网格 / 标题 / 搜索 / 关闭（z-index 115，低于详情弹窗 120）',
   /id="viewDlg"/.test(s) && /id="vdGrid"/.test(s) && /id="vdTitle"/.test(s) && /id="vdSearch"/.test(s) && /id="vdX"/.test(s) &&
   /\.vdlg\{[^}]*position:fixed[^}]*z-index:115/.test(s) && /\.vdlg-body \.vdgrid\{[^}]*flex:1/.test(s));
-chk('视图大弹窗开关：点三个芯片弹出（不再替换主区域），再点同芯片 / × / 遮罩 / Esc 关闭',
+chk('视图大弹窗开关：科技财经 / 简报快讯点芯片弹出，装备专题从工业领域入口弹出；再点同芯片 / × / 遮罩 / Esc 关闭',
   /function openViewDlg\(kind\)/.test(s) && /function closeViewDlg\(\)/.test(s) &&
-  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipLive' \|\| chip\.id === 'chipTopic'\) \{[\s\S]{0,260}?openViewDlg\(vk\)/.test(s) &&
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief'\) \{[\s\S]{0,220}?openViewDlg\(vk\)/.test(s) &&
+  /subHd\.getAttribute\('data-topic-open'\)\) \{ openViewDlg\('topic'\); return; \}/.test(s) &&
   /e\.target\.closest\('#vdX'\) \|\| e\.target\.closest\('\.vdlg-mask'\)\) \{ closeViewDlg\(\); return; \}/.test(s) &&
   /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
-chk('视图大弹窗渲染目标：renderTF / renderLive / renderTopic 按 VDLG.kind 写入 #vdGrid 与 #vdCnt',
+chk('视图大弹窗渲染目标：renderTF / renderBrief / renderTopic 写入 #vdGrid 与 #vdCnt，实时快讯并入简报快讯页签',
   /function viewDlgGrid\(kind\) \{ return document\.getElementById\(VDLG\.kind === kind \? 'vdGrid' : 'nwGrid'\); \}/.test(s) &&
-  /var grid = viewDlgGrid\('tf'\);/.test(s) && /var grid = viewDlgGrid\('live'\);/.test(s) && /var grid = viewDlgGrid\('topic'\);/.test(s));
-chk('视图大弹窗内过滤与实时刷新：vdSearch 同步顶栏搜索词只重绘弹窗；liveLoad 重绘条件含弹窗打开',
-  /vdInp\.addEventListener\('input'/.test(s) && /function liveViewOn\(\) \{ return LIVE_MODE \|\| VDLG\.kind === 'live'; \}/.test(s));
+  /var grid = viewDlgGrid\('tf'\);/.test(s) && /var grid = viewDlgGrid\('brief'\);/.test(s) && /var grid = viewDlgGrid\('topic'\);/.test(s) &&
+  /function livePanelsHTML\(q\)/.test(s) && /BRIEF_TAB === 'live'/.test(s));
+chk('视图大弹窗内过滤与实时刷新：vdSearch 同步顶栏搜索词只重绘弹窗；实时页签内 liveLoad 重绘走 renderBrief',
+  /vdInp\.addEventListener\('input'/.test(s) && /function liveViewOn\(\) \{ return VDLG\.kind === 'brief' && BRIEF_TAB === 'live'; \}/.test(s) &&
+  /if \(liveViewOn\(\)\) renderBrief\(/.test(s));
 
 // 17 地图放大改造（2026-12-18 新增）：中栏地图占满、热点清单右移、点击放大弹层
 const mapCss = (() => { const a = s.indexOf('<style'), b = s.indexOf('</style>', a); return a >= 0 && b > a ? s.slice(a, b) : ''; })();
@@ -591,12 +598,13 @@ chk('标签词表补入 台海 / 钓鱼岛 / 中印边界（受控词表）',
 chk('热点规则补词：taiwan 含 台海/台独/国台办，sinoindia 含 中印/加勒万/西部战区/西藏军区',
   /id: 'taiwan'[\s\S]{0,300}?re: \/台海\|台湾\|台独\|两岸\|国台办\|金门\|台湾岛\//.test(hotBlock) &&
   /id: 'sinoindia'[\s\S]{0,300}?re: \/中印\|印度\|加勒万\|边境\|边防\|西部战区\|西藏军区\//.test(hotBlock));
-chk('每日简报入口与视图：chipBrief（位于实时快讯与装备专题之间）+ 四条主线 BRIEF_LINES + renderBrief 接入 renderByMode',
-  (() => { const iB = s.indexOf('id="chipBrief"'), iL = s.indexOf('id="chipLive"'), iT = s.indexOf('id="chipTopic"'), iC = s.indexOf('id="chipCollect"'); return iB > iL && iT > iB && iC > iT; })() &&
-  /id="chipBrief"[\s\S]{0,160}?id="briefN"/.test(s) &&
+chk('简报快讯入口与视图：chipBrief（科技财经后、我的收录前且位于最末之前）+ 四条主线 BRIEF_LINES + 弹窗页签',
+  (() => { const iTf = s.indexOf('id="chipTF"'), iB = s.indexOf('id="chipBrief"'), iC = s.indexOf('id="chipCollect"'); return iTf > 0 && iB > iTf && iC > iB; })() &&
+  /id="chipBrief"[\s\S]{0,180}?id="briefN"/.test(s) && /class="briefchip" id="chipBrief"[^>]*>简报快讯</.test(s) &&
   /var BRIEF_LINES = \[/.test(s) && ['tech', 'energy', 'trade', 'geo'].every(id => new RegExp("\\{ id: '" + id + "',").test(s)) &&
   ['科技竞争', '能源碳议程', '贸易供应链', '地缘安全'].every(n => s.indexOf("name: '" + n + "'") > 0) &&
-  /else if \(BRIEF_MODE\) renderBrief\(q\);/.test(s) && /function renderBrief\(q\)/.test(s) && /function briefLineOf\(a\)/.test(s));
+  /VDLG\.kind === 'brief'\) renderBrief\(q\)/.test(s) && /function renderBrief\(q\)/.test(s) && /function briefLineOf\(a\)/.test(s) &&
+  /data-bntab="daily"/.test(s) && /data-bntab="live"/.test(s));
 chk('每日简报口径：每条主线取 3–5 条高/中风险条目（按日期倒序、高风险优先），geo/military 优先归入地缘安全',
   /function briefLineKeys\(L\)[\s\S]{0,260}?a\.risk === 'high' \|\| a\.risk === 'mid'/.test(s) && /list\.slice\(0, 5\)/.test(s) &&
   /if \(a\.cat === 'geo' \|\| a\.cat === 'military'\) return 'geo';/.test(s) &&
@@ -607,12 +615,13 @@ chk('热点态势对比：每日快照写 localStorage（monitor.hot.snap.v1，�
   /function prevHotSnap\(\)/.test(s) && /d < today/.test(s) && /function briefHotRows\(\)/.test(s) &&
   /首次生成 · 暂无昨日基线/.test(s) && /'新增 \+' \+ st\.n/.test(s) && /'归零 ' \+ pn/.test(s) &&
   /function renderWatch\(\)[\s\S]*?saveHotSnap\(hc\);/.test(s));
-chk('每日简报接线：chip 切换 / 输入框过滤 / 点条目开详情 / 导出与复制按钮 / 右上导出按钮在简报模式走 downloadBrief',
-  /if \(chip\.id === 'chipBrief'\) \{[\s\S]{0,220}?BRIEF_MODE = true; TF_MODE = false; COLL_MODE = false; TOPIC_MODE = false; LIVE_MODE = false;[\s\S]{0,160}?renderBrief\(/.test(s) &&
-  /if \(BRIEF_MODE\) \{[\s\S]{0,220}?renderBrief\(inp\.value\);[\s\S]{0,40}?return;/.test(s) &&
+chk('简报快讯接线：chip 弹窗 / 页签切换 / 输入框过滤 / 点条目开详情 / 导出与复制按钮 / 右上导出按钮在简报页签走 downloadBrief',
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief'\) \{[\s\S]{0,220}?openViewDlg\(vk\)/.test(s) &&
+  /var bnTab = e\.target\.closest\('\.bntab'\);[\s\S]{0,220}?BRIEF_TAB = bnTab\.getAttribute\('data-bntab'\) === 'live' \? 'live' : 'daily';/.test(s) &&
+  /if \(VDLG\.kind\) \{[\s\S]{0,520}renderViewDlg\(inp\.value\);[\s\S]{0,40}return;/.test(s) &&
   /e\.target\.closest\('\.ni,\.w,\.ti,\.brief-i'\)/.test(s) &&
   /data-act="brief-export"/.test(s) && /data-act="brief-copy"/.test(s) && /act === 'brief-export'\) \{ downloadBrief\(\); return; \}/.test(s) && /act === 'brief-copy'\) \{ copyBrief\(\); return; \}/.test(s) &&
-  /if \(e\.target\.closest\('#nwExport'\)\) \{ if \(BRIEF_MODE\) downloadBrief\(\); else downloadReport\(''\); return; \}/.test(s) &&
+  /if \(e\.target\.closest\('#nwExport'\)\) \{ if \(VDLG\.kind === 'brief' && BRIEF_TAB === 'daily'\) downloadBrief\(\); else downloadReport\(''\); return; \}/.test(s) &&
   /function buildBriefMD\(\)/.test(s) && /function downloadBrief\(\)/.test(s) && /function copyBrief\(\)/.test(s));
 chk('Markdown 简报结构：标题 / 数据版本 / 四条主线小节 / 热点对比表（14 热点）/ 口径提示 / 文件名 每日简报_日期.md',
   (() => {

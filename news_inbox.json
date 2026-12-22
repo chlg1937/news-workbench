@@ -909,7 +909,7 @@
    "checkedAt": "2026-12-14 15:41"
   },
   "u1211p": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-11",
    "risk": "mid",
@@ -970,7 +970,7 @@
    "checkedAt": "2026-12-14 15:41"
   },
   "u1214a": {
-   "cat": "news",
+   "cat": "domestic",
    "sub": "突发灾害",
    "region": "中国",
    "date": "12-14",
@@ -1039,7 +1039,7 @@
    "snote": "余震次数按甘肃省地震局截至14日8时口径记录；中新社另有截至8时57次的报道口径，统计方法可能不同，不作合并。"
   },
   "u1214b": {
-   "cat": "news",
+   "cat": "domestic",
    "sub": "突发灾害",
    "region": "中国",
    "date": "12-14",
@@ -1110,7 +1110,7 @@
    "snote": "伤亡数字以截至14日10时的公开口径为准，早于此时点的1人、14人等数字为过程值，不合并计算。"
   },
   "u1214c": {
-   "cat": "news",
+   "cat": "domestic",
    "sub": "突发灾害",
    "region": "中国",
    "date": "12-14",
@@ -1181,7 +1181,7 @@
    "snote": "600人与900人为不同时点、不同统计范围的调集口径，分别注明来源，不合并为单一数字。"
   },
   "u1214d": {
-   "cat": "news",
+   "cat": "domestic",
    "sub": "突发灾害",
    "region": "中国",
    "date": "12-14",
@@ -1365,7 +1365,7 @@
    "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089061.htm"
   },
   "u1216f": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-15",
    "risk": "high",
@@ -1389,7 +1389,7 @@
    "sub": "突发灾害"
   },
   "u1216g": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-15",
    "risk": "high",
@@ -1567,7 +1567,7 @@
    "url": "https://www.cnr.cn/newscenter/sq/20261216/t20261216_527905332.shtml"
   },
   "u1216o": {
-   "cat": "news",
+   "cat": "policy",
    "region": "拉美",
    "date": "12-15",
    "risk": "mid",
@@ -1809,7 +1809,7 @@
    "url": "https://m.10jqka.com.cn/20261216/c682918110.shtml"
   },
   "u1216z": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-15",
    "risk": "high",
@@ -1833,7 +1833,7 @@
    "sub": "突发灾害"
   },
   "u1216aa": {
-   "cat": "news",
+   "cat": "policy",
    "region": "美国",
    "date": "12-15",
    "risk": "mid",
@@ -1900,7 +1900,7 @@
    "url": "https://www.cnfin.com/yw-lb/detail/20261216/4509541_1.html"
   },
   "u1216ad": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-16",
    "risk": "high",
@@ -1921,7 +1921,7 @@
    "url": "https://news.cctv.com/2026/12/16/ARTIVCwusvoU1s33kZQFVjaH261216.shtml"
   },
   "u1216ae": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-16",
    "risk": "mid",
@@ -2191,7 +2191,7 @@
    "risk": "low"
   },
   "u1213w": {
-   "cat": "news",
+   "cat": "policy",
    "sub": "周度盘点",
    "region": "全球",
    "date": "12-13",
@@ -2329,7 +2329,7 @@
    "url": "https://news.qq.com/rain/a/20261217A0509S00"
   },
   "u1217f": {
-   "cat": "news",
+   "cat": "policy",
    "region": "欧洲",
    "date": "12-16",
    "risk": "high",
@@ -2440,7 +2440,7 @@
    "url": "https://m.gmw.cn/2026-12/16/content_1304595755.htm"
   },
   "u1217k": {
-   "cat": "news",
+   "cat": "domestic",
    "region": "中国",
    "date": "12-16",
    "risk": "high",
@@ -2463,7 +2463,7 @@
    "url": "https://www.cnr.cn/china/news/20261217/t20261217_527906753.shtml"
   },
   "u1217l": {
-   "cat": "news",
+   "cat": "policy",
    "region": "美国",
    "date": "12-16",
    "risk": "high",
@@ -2574,24 +2574,6 @@
   }
  },
  "keys": {
-  "news": [
-   "u1213w",
-   "u1211p",
-   "u1214a",
-   "u1214b",
-   "u1214c",
-   "u1214d",
-   "u1216f",
-   "u1216g",
-   "u1216o",
-   "u1216z",
-   "u1216aa",
-   "u1216ad",
-   "u1216ae",
-   "u1217f",
-   "u1217k",
-   "u1217l"
-  ],
   "domestic": [
    "u1211a",
    "u1211b",
@@ -2611,7 +2593,18 @@
    "u1216ap",
    "u1217a",
    "u1217b",
-   "u1217c"
+   "u1217c",
+   "u1211p",
+   "u1214a",
+   "u1214b",
+   "u1214c",
+   "u1214d",
+   "u1216f",
+   "u1216g",
+   "u1216z",
+   "u1216ad",
+   "u1216ae",
+   "u1217k"
   ],
   "policy": [
    "u1211g",
@@ -2627,7 +2620,12 @@
    "u1216ak",
    "u1216al",
    "u1217d",
-   "u1217e"
+   "u1217e",
+   "u1213w",
+   "u1216o",
+   "u1216aa",
+   "u1217f",
+   "u1217l"
   ],
   "military": [
    "u1211k",

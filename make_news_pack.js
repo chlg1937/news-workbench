@@ -42,7 +42,9 @@ function coerceArticle(k, raw) {
   } else {
     a = art(Object.assign({ date: raw.date || stampCN().slice(5, 10) }, raw));
   }
-  a.cat = a.cat || 'news';
+  a.cat = a.cat || 'domestic';
+  // 旧「重大新闻」分类已取消：中国相关并入国内要闻，其余并入国际新闻
+  if (a.cat === 'news') a.cat = (a.region === '中国' ? 'domestic' : 'policy');
   a.region = a.region || '—';
   a.date = a.date || stampCN().slice(5, 10);
   a.risk = a.risk || 'low';
@@ -284,6 +286,7 @@ if (fs.existsSync(autoPath)) {
 
 const keys = {};
 Object.keys(input.keys || {}).forEach(cat => {
+  if (cat === 'news') return; // 旧分类键不再输出，统一按迁移后的 cat 重建
   (input.keys[cat] || []).forEach(k => { if (articles[k]) addKey(keys, cat, k); });
 });
 Object.keys(articles).forEach(k => {
@@ -343,8 +346,8 @@ autoKeys.forEach(k => {
    配额是"每日下限"，仅作告警不阻塞生成：确实没有合格条目时由报告写明原因。
    周度盘点（sub=周度盘点）与突发灾害不计入配额。 */
 const allKeys = Object.keys(articles);
-const CAT_QUOTA = { domestic: 2, policy: 2, geo: 2, military: 1, news: 2, industry: 0 };
-const CAT_CN = { domestic: '国内要闻', policy: '国际新闻', geo: '地缘热点', military: '军事动向', news: '重大新闻', industry: '工业领域' };
+const CAT_QUOTA = { domestic: 2, policy: 2, geo: 2, military: 1, industry: 0 };
+const CAT_CN = { domestic: '国内要闻', policy: '国际新闻', geo: '地缘热点', military: '军事动向', industry: '工业领域' };
 const REGION_OK = ['中国', '美国', '欧洲', '俄乌', '中东', '东亚', '东南亚', '南亚', '非洲', '拉美', '全球', '其他'];
 const catDist = {};
 const quotaSeen = {};
