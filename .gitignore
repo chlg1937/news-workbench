@@ -10,4 +10,6 @@ _*.html
 *.log
 *.bak
 *.tmp
+# Playwright MCP 运行时产物（页面快照 / 截图）
+.playwright-mcp/
 node_modules/

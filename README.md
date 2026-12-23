@@ -100,6 +100,8 @@ API 实时快讯（12 源）────────── auto_news.js（append
 | `collected.json` | 「我的收录」本地数据 |
 | `工作台.vbs` / `start_websearch_hidden.vbs` / `启动联网检索服务.bat` | Windows 启动器 |
 | `workbench.ico` | 程序图标 |
+| `.mcp.json` / `.dsh/mcp.json` | AI 代理配置：Playwright MCP（浏览器自动化），见 `.dsh/README.md` |
+| `.dsh/skills/` | AI 代理设计技能：Taste Skill、Impeccable |
 
 ## 扩展与自定义
 
@@ -107,6 +109,13 @@ API 实时快讯（12 源）────────── auto_news.js（append
 - **加官方源**：在 `websearch_server.js` 的 `LIVE_SOURCES` 里加一个 `{ id, name, fn }`，并在 `e2e_workbench.js` 的官方域名白名单与 `auto_news.js` 的频道 / 源规则里同步登记。
 - **调标签**：改 `tag_vocab.json`（受控词与别名），`tag_norm.js` 负责归一。
 - **重新拍截图**：启动服务后，用任意浏览器访问 `http://127.0.0.1:8756/` 截图即可（端到端脚本的截图落在系统临时目录 `e2e_workbench.png`）。
+
+## AI 代理集成（可选）
+
+仓库自带两类 AI 编码代理配置，克隆后即可使用，均不影响工作台本身的零依赖运行：
+
+- **浏览器操作**：`.mcp.json` 与 `.dsh/mcp.json` 配置了 [Playwright MCP](https://github.com/microsoft/playwright-mcp)（`playwright` 服务器，固定 `@playwright/mcp@0.0.88`，使用系统 Edge）。Claude Code 会读取 `.mcp.json`；DeepSeek Harness 需项目级 MCP 插件 `dsh-workspace-mcp` 才会读取 `.dsh/mcp.json`。详见 [`.dsh/README.md`](.dsh/README.md)。
+- **设计技能**：`.dsh/skills/` 随仓库提供 Taste Skill 2.6 与 Impeccable 4.13.20，见 [`.dsh/skills/README.md`](.dsh/skills/README.md)。
 
 ## 内容口径
 
