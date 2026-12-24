@@ -1179,6 +1179,9 @@ h4.cat-open:hover .fcnt{color:#FFC170}
 .ih-stats .stat{font-size:10px;padding:1px 7px;gap:3px}
 .ih-stats .stat b{font-size:10.6px}
 .ih-badge{font-size:9.8px;font-weight:650;color:#FFCF95;background:rgba(255,180,110,.10);border:1px solid rgba(255,180,110,.28);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.ih-all{flex:none;font-family:inherit;font-size:10.4px;font-weight:650;color:#FFD08F;background:none;border:0;border-left:1px solid rgba(150,195,225,.24);padding:0 0 0 8px;margin-left:2px;cursor:pointer;white-space:nowrap;line-height:1.5}
+.ih-all:hover{color:#FFF0D8;text-shadow:0 0 10px rgba(255,193,112,.45)}
+.ih-all:focus-visible{outline:2px solid #FFC170;outline-offset:2px;border-radius:4px}
 .ih-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px;flex:none}
 .ih-chips .ind-chip{font-size:10.6px;padding:2px 8px;gap:4px}
 .ih-chips .ind-chip em{font-size:9.4px}
@@ -3040,11 +3043,15 @@ window.DATA.TRACKS = [
     else { list = indCover(p); left = '每类最新 1 条 · <b>' + list.length + '</b> 类 / 共 ' + p.length + ' 条'; }
     var cards = list.length ? list.map(function (x) { return indCardHTML(x, qq, true); }).join('')
       : '<div class="ind-empty">没有匹配的工业领域条目，换个关键词或点「全部」</div>';
+    // 板块大弹窗入口（与其他四栏的 h4.cat-open 同源：openCategory → 左侧全部目录 + 右侧全文联动）；条数与目录同取 K
+    var catN = (K['industry'] || []).filter(function (k) { return A[k]; }).length;
     return '<div class="ind-home">' +
       '<div class="ih-top"><span class="ind-ico" aria-hidden="true">' + IND_ICON + '</span>' +
         '<span class="ih-tt">工业领域<em>INDUSTRY WATCH</em></span>' +
         '<span class="ih-stats">' + indStatsHTML(p) + '</span>' +
-        '<span class="ih-badge">' + esc(indBadgeOf(p)) + '</span></div>' +
+        '<span class="ih-badge">' + esc(indBadgeOf(p)) + '</span>' +
+        (catN ? '<button type="button" class="ih-all cat-open" data-cat="industry" title="打开板块大弹窗：左侧全部 ' + catN + ' 条目录，右侧联动全文">全部 ' + catN + ' 条 ›</button>' : '') +
+        '</div>' +
       '<div class="ih-chips" role="tablist" aria-label="按工业领域子类筛选">' + indChipsHTML(p) + '</div>' +
       '<div class="ih-status"><span>' + left + '</span><span class="ih-sp"></span>' +
         '<label class="auto-tg ih-auto" title="自动入包条目仅同步官方标题与摘要、未作研判；默认折叠"><input type="checkbox" data-ind-auto="home"' + (st.auto ? ' checked' : '') + '><i></i>含自动入包 <em>' + indAutoN(all) + '</em></label>' +

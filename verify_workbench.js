@@ -435,6 +435,11 @@ chk('工业领域整合接线：顶栏「工业领域」芯片 / 首页「展开
   /if \(e\.target\.closest\('#indExpand'\)\) \{ IND_STATE\.showAll = !IND_STATE\.showAll; IND_STATE\.sub = ''; indRepaint\(\); return; \}/.test(s) &&
   /var indCard = e\.target\.closest\('\.ind-card'\);[\s\S]{0,160}openDetail\(indCard\.getAttribute\('data-k'\), 'industry'\)/.test(s) &&
   /getAttribute\('data-ind-auto'\)/.test(s) && /if \(e\.target && e\.target\.id === 'indQ'\)/.test(s));
+chk('工业领域整合 · 板块大弹窗入口：首页栏头「全部 N 条 ›」带 .cat-open[data-cat=industry] → openCategory（左侧目录 + 右侧全文）',
+  /var catN = \(K\['industry'\] \|\| \[\]\)\.filter\(function \(k\) \{ return A\[k\]; \}\)\.length;/.test(s) &&
+  /class="ih-all cat-open" data-cat="industry" title="打开板块大弹窗/.test(s) &&
+  /if \(catOpen && catOpen\.getAttribute\('data-cat'\)\) \{ openCategory\(catOpen\.getAttribute\('data-cat'\)\); return; \}/.test(s) &&
+  /\.ih-all\{[^}]*border-left:1px solid/.test(s) && /\.ih-all:hover\{/.test(s));
 
 // 17 地图放大改造（2026-12-18 新增）：中栏地图占满、热点清单右移、点击放大弹层
 const mapCss = (() => { const a = s.indexOf('<style'), b = s.indexOf('</style>', a); return a >= 0 && b > a ? s.slice(a, b) : ''; })();

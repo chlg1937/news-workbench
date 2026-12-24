@@ -335,6 +335,16 @@ function getJSON(url) {
     chk('工业领域首页栏：实验版紧凑界面（头 + 子类芯片 + 状态行 + 三列卡），旧装备专题入口已移除', !!indHome && indHome.home && indHome.chips === 9 && indHome.cards === 8 && !indHome.eq, indHome && ('芯片 ' + indHome.chips + ' / 卡 ' + indHome.cards + ' 张'));
     chk('工业领域首页栏：研判稿 60 / 高风险 4 / 关注 25 / 稳定 31；卡片区内部滚动', !!indHome && /研判稿\s*60/.test(indHome.stats) && /高风险\s*4/.test(indHome.stats) && /关注\s*25/.test(indHome.stats) && /稳定\s*31/.test(indHome.stats) && indHome.gridScroll > indHome.gridClient, indHome && (indHome.stats.replace(/\s+/g, ' ').trim() + ' / 滚 ' + indHome.gridScroll + '>' + indHome.gridClient));
 
+    // 首页工业栏的「全部 N 条 ›」→ 板块大弹窗（左侧全部目录 + 右侧全文）；Esc 关闭后回到普通状态
+    const indCatBtn = await evalJS('(function(){var b=document.querySelector(".nwcol[data-cat=industry] .ih-all");if(!b)return null;var m=/(\\d+)/.exec(b.textContent||"");b.click();return {txt:(b.textContent||"").trim(),n:m?+m[1]:0}})()');
+    await sleep(600);
+    const indCatDlg = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),cat:d.classList.contains("catalog-mode"),items:document.querySelectorAll("#dlgCatalog .cat-i").length,hd:((document.querySelector("#dlgCatalog .cat-hd")||{}).textContent||""),title:((document.getElementById("dlgTitle")||{}).textContent||""),catTxt:((document.getElementById("dlgCat")||{}).textContent||"")}})()');
+    chk('工业领域首页栏 · 板块大弹窗：「全部 N 条 ›」→ 左目录列全部条目 + 右侧联动全文，目录条数与按钮一致且标注工业领域', !!indCatBtn && !!indCatBtn.n && indCatDlg.on && indCatDlg.cat && indCatDlg.items === indCatBtn.n && /工业领域/.test(indCatDlg.hd) && /工业领域/.test(indCatDlg.catTxt) && indCatDlg.title.length > 0, indCatBtn && (indCatBtn.txt + ' / 目录 ' + indCatDlg.items));
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(450);
+    const indCatClosed = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),cat:d.classList.contains("catalog-mode")}})()');
+    chk('工业领域板块大弹窗 · Esc 关闭后恢复普通详情态', !indCatClosed.on && !indCatClosed.cat);
+
     // 首页芯片筛选：能源装备
     await evalJS('(function(){var b=[].slice.call(document.querySelectorAll(".nwcol[data-cat=industry] .ind-chip")).filter(function(x){return x.getAttribute("data-sub")==="能源装备"})[0];b.click();return 1})()');
     await sleep(350);
