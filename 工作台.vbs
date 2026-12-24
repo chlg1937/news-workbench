@@ -1,5 +1,5 @@
 ' ---------------------------------------------------------------------------
-'  Global News Intelligence Workbench - desktop launcher
+'  Global News Intelligence Workbench v1.0 - desktop launcher
 '  Double-click the desktop shortcut (or this file) to open the workbench as a
 '  standalone app window (Microsoft Edge --app mode: no address bar, no tabs).
 '

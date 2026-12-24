@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 全球新闻情报工作台1.0版 · 联网检索本地服务
+ * 全球新闻情报工作台1.0 · 联网检索本地服务
  *
  * 用法：
  *   node websearch_server.js            # 启动服务，默认 127.0.0.1:8756
@@ -1279,7 +1279,7 @@ server.on('error', (e) => {
 
 loadCollected();
 server.listen(PORT, HOST, () => {
-  console.log('全球新闻情报工作台1.0版 · 联网检索服务已启动');
+  console.log('全球新闻情报工作台1.0 · 联网检索服务已启动');
   console.log('  接口： http://' + HOST + ':' + PORT + '/api/search?q=关键词 · /api/article?url=原文链接（读全文）');
   console.log('  收录： /api/collected（读取） · POST /api/collect（收录） · POST /api/uncollect（移除）→ ' + COLL_FILE + '（现有 ' + collected.length + ' 条）');
   console.log('  页面： http://' + HOST + ':' + PORT + '/');

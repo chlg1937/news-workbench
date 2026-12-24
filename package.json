@@ -2,7 +2,7 @@
   "name": "news-workbench",
   "version": "1.0.0",
   "private": true,
-  "description": "Global News Intelligence Workbench - a local-first, single-page intelligence dashboard with a Node.js collector for official Chinese news sources and GitHub community signals.",
+  "description": "全球新闻情报工作台1.0 (Global News Intelligence Workbench v1.0) - a local-first, single-page intelligence dashboard with a Node.js collector for official Chinese news sources and GitHub community signals.",
   "license": "MIT",
   "engines": {
     "node": ">=20"

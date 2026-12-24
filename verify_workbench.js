@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 全球新闻情报工作台1.0版 · 自检脚本
+// 全球新闻情报工作台1.0 · 自检脚本
 // 用法: node verify_workbench.js
 // 数据级回归：判定层 / 传导链 / 议题脉络 / 禁用词 / 误挂 / 改名 / 追踪主题 / 关键代码
 const fs = require('fs');
@@ -46,8 +46,8 @@ const A = D.ARTICLES, ok = [], bad = [];
 const chk = (n, c, extra) => (c ? ok : bad).push(n + (extra !== undefined ? ' (' + extra + ')' : ''));
 
 // 1 改名
-chk('页面 title = 全球新闻情报工作台1.0版', /<title>全球新闻情报工作台1\.0版<\/title>/.test(s));
-chk('顶栏 brand = 全球新闻情报工作台1.0版', /<b class="metal">全球新闻情报工作台1\.0版<\/b>/.test(s));
+chk('页面 title = 全球新闻情报工作台1.0', /<title>全球新闻情报工作台1\.0<\/title>/.test(s));
+chk('顶栏 brand = 全球新闻情报工作台1.0', /<b class="metal">全球新闻情报工作台1\.0<\/b>/.test(s));
 chk('英文副标 = V1.0', /GLOBAL NEWS INTELLIGENCE WORKBENCH · V1\.0/.test(s));
 
 // 2 传导链

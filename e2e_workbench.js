@@ -93,7 +93,7 @@ function getJSON(url) {
 
     // 1. 首页基础
     const base = await evalJS('(function(){var g=document.querySelector(".nwgrid");var cs=document.querySelectorAll(".tb-chips a");var ind=document.querySelector(\'.nwcol[data-cat="industry"]\');return {title:document.title,cards:document.querySelectorAll(".nwgrid .ind-card").length,chips:cs.length,labels:Array.prototype.map.call(cs,function(a){return a.textContent.replace(/\\d+$/,"").trim()}).join("|"),tf:!!document.getElementById("chipTF"),coll:!!document.getElementById("chipCollect"),brief:!!document.getElementById("chipBrief"),briefTxt:(document.getElementById("chipBrief")||{}).textContent||"",briefN:((document.getElementById("briefN")||{}).textContent||""),chipsH:cs.length>1?Math.round(cs[cs.length-1].getBoundingClientRect().top-cs[0].getBoundingClientRect().top):99,catCols:document.querySelectorAll(".nwcol[data-cat]:not([data-cat=focus])").length,newsCol:!!document.querySelector(\'.nwcol[data-cat="news"]\'),eq:!!document.querySelector(".nwcol[data-cat=industry] .eqhd"),indW:ind?Math.round(ind.getBoundingClientRect().width):0}})()');
-    chk('页面标题正确', base.title === '全球新闻情报工作台1.0版', base.title);
+    chk('页面标题正确', base.title === '全球新闻情报工作台1.0', base.title);
     chk('首页五板块渲染正常（≥15 条）', base.cards >= 15, base.cards + ' 条');
     chk('顶栏芯片 10 枚（较原 13 枚减 3）', base.chips === 10, base.chips + ' 枚：' + base.labels);
     chk('入口重组：科技财经 / 简报快讯 / 我的收录在位，重大新闻 / 实时快讯 / 装备专题独立芯片取消', base.tf && base.brief && /^简报快讯/.test(base.briefTxt) && base.coll && !/重大新闻|实时快讯/.test(base.labels.replace('简报快讯', '')) && !/装备专题/.test(base.labels), base.labels);
