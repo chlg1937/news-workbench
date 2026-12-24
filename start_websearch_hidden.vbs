@@ -13,6 +13,8 @@ healthUrl = "http://127.0.0.1:8756/api/health"
 
 Function ResolveNode()
   Dim pf, la
+  ' Portable release: prefer the bundled Node runtime shipped in runtime\node.exe
+  If fso.FileExists(base & "\runtime\node.exe") Then ResolveNode = base & "\runtime\node.exe" : Exit Function
   ResolveNode = "node.exe"
   pf = sh.ExpandEnvironmentStrings("%ProgramFiles%")
   If fso.FileExists(pf & "\nodejs\node.exe") Then ResolveNode = pf & "\nodejs\node.exe" : Exit Function

@@ -11,6 +11,11 @@
 
 ![工作台总览](docs/screenshot.jpg)
 
+## 下载
+
+- **Windows 免安装便携包（推荐，不需要装 Node.js）**：[news-workbench-v1.0.0-windows-x64-portable.zip](https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip) — 解压后双击 `工作台.vbs` 即可（内置 Node.js 24 运行时，约几十 MB）。
+- **项目主页**：<https://chlg1937.github.io/news-workbench/> ｜ **全部发布**：[Releases](https://github.com/chlg1937/news-workbench/releases/latest)。
+
 ## 功能特性
 
 - **10 枚顶栏芯片**：总览 / 国内要闻 / 国际新闻 / 地缘热点 / 军事动向 / 工业领域 / 科技财经 / 简报快讯 / 聚焦追踪 / 我的收录；原「重大新闻」已分别并入国内要闻与国际新闻。
@@ -25,7 +30,7 @@
 
 ## 快速开始
 
-需要 **Node.js 20+**（开发环境为 Node 22），无需 `npm install`。
+需要 **Node.js 20+**（开发环境为 Node 22），无需 `npm install`。不想安装 Node？直接下载上面的 **Windows 免安装便携包**，解压后双击 `工作台.vbs` 就行。
 
 ```bash
 node websearch_server.js        # 启动本地服务（默认 127.0.0.1:8756）
@@ -47,6 +52,7 @@ Windows 桌面方式：
 - 双击 `工作台.vbs`：检查 8756 服务，没起就隐藏拉起，再以 Edge `--app` 窗口打开；找不到 Edge 则退回默认浏览器。
 - 双击 `启动联网检索服务.bat`：带控制台启动服务并打开浏览器。
 - `start_websearch_hidden.vbs`：无窗口启动服务；如需开机自启，请在「启动」文件夹里放一个指向它的**快捷方式**（脚本按自身所在目录定位项目，直接复制到「启动」文件夹会找不到服务文件）。
+- 三个启动器都会**优先使用同目录下的 `runtime\node.exe`**（便携包内置的运行时），找不到时才回退到系统 PATH / 默认安装位置的 Node.js。
 
 > 端口可用 `node websearch_server.js 9000` 或环境变量 `PORT` 修改；服务默认只监听 `127.0.0.1`。
 
@@ -131,6 +137,7 @@ node e2e_workbench.js           # 92 项通过（需 8756 服务在线、本机 
 
 - 启动器（`.vbs` / `.bat`）与桌面 `--app` 模式面向 Windows；核心页面与服务本身只依赖 Node.js，可在其他系统运行（手动执行 `node websearch_server.js`）。
 - 桌面模式是 Edge 应用窗口，不是打包的独立可执行文件。
+- 便携包里的 Node.js 运行时仅随 Release 附件分发（`runtime/` 已被 `.gitignore` 忽略），其许可证见包内 `runtime\LICENSE-node.txt`。
 - 未认证 GitHub API 为 60 次/小时（按出口 IP 共享），调试期频繁重启可能触发限额，此时以缓存 / `github_watch.json` 快照降级。
 - 官方站点改版会导致个别源抓取失败；`/api/live` 会如实返回每个源的 `ok / n`，页面实时快讯视图展示十二源状态。
 - 仓库内自带的新闻样本数据仅用于演示界面与回归测试，不是实时新闻服务。
