@@ -435,11 +435,11 @@ chk('工业领域整合接线：顶栏「工业领域」芯片 / 首页「展开
   /if \(e\.target\.closest\('#indExpand'\)\) \{ IND_STATE\.showAll = !IND_STATE\.showAll; IND_STATE\.sub = ''; indRepaint\(\); return; \}/.test(s) &&
   /var indCard = e\.target\.closest\('\.ind-card'\);[\s\S]{0,160}openDetail\(indCard\.getAttribute\('data-k'\), 'industry'\)/.test(s) &&
   /getAttribute\('data-ind-auto'\)/.test(s) && /if \(e\.target && e\.target\.id === 'indQ'\)/.test(s));
-chk('工业领域整合 · 板块大弹窗入口：首页栏头图标标题 + 「全部 N 条 ›」都带 .cat-open[data-cat=industry] → openCategory（左侧目录 + 右侧全文）',
-  /var catN = \(K\['industry'\] \|\| \[\]\)\.filter\(function \(k\) \{ return A\[k\]; \}\)\.length;/.test(s) &&
-  /class="ih-ttbtn cat-open" data-cat="industry" title="点击打开工业领域大弹窗/.test(s) &&
-  /class="ih-all cat-open" data-cat="industry" title="打开板块大弹窗/.test(s) &&
-  /if \(catOpen && catOpen\.getAttribute\('data-cat'\)\) \{ openCategory\(catOpen\.getAttribute\('data-cat'\)\); return; \}/.test(s) &&
+chk('工业领域统一入口：首页栏头图标标题 + 「全部 N 条 ›」与「展开全部」/ 顶栏芯片都打开同一个工业领域完整版弹窗（#vdInd），不再分叉到通用板块目录弹窗',
+  /class="ih-ttbtn" data-ind-open="1" title="点击打开工业领域完整版弹窗/.test(s) &&
+  /class="ih-all" data-ind-open="1" title="打开工业领域完整版弹窗/.test(s) &&
+  !/class="ih-(?:ttbtn|all) cat-open/.test(s) &&
+  /if \(e\.target\.closest\('\[data-ind-open\]'\)\) \{ IND_STATE\.sub = ''; IND_STATE\.showAll = true; openViewDlg\('ind'\); return; \}/.test(s) &&
   /\.ih-ttbtn\{/.test(s) && /\.ih-ttbtn:hover \.ih-tt\{/.test(s) &&
   /\.ih-all\{[^}]*border-left:1px solid/.test(s) && /\.ih-all:hover\{/.test(s));
 

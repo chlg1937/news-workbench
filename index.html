@@ -3047,16 +3047,15 @@ window.DATA.TRACKS = [
     else { list = indCover(p); left = '每类最新 1 条 · <b>' + list.length + '</b> 类 / 共 ' + p.length + ' 条'; }
     var cards = list.length ? list.map(function (x) { return indCardHTML(x, qq, true); }).join('')
       : '<div class="ind-empty">没有匹配的工业领域条目，换个关键词或点「全部」</div>';
-    // 板块大弹窗入口（与其他四栏的 h4.cat-open 同源：openCategory → 左侧全部目录 + 右侧全文联动）；条数与目录同取 K
-    var catN = (K['industry'] || []).filter(function (k) { return A[k]; }).length;
+    // 工业领域统一入口：栏头标题 / 「全部 N 条 ›」/「展开全部」/ 顶栏芯片，全部打开同一个工业领域完整版弹窗（#vdInd），不再分叉到通用板块目录弹窗
     return '<div class="ind-home">' +
-      '<div class="ih-top"><button type="button" class="ih-ttbtn cat-open" data-cat="industry" title="点击打开工业领域大弹窗：左侧全部 ' + catN + ' 条目录，右侧联动全文">' +
+      '<div class="ih-top"><button type="button" class="ih-ttbtn" data-ind-open="1" title="点击打开工业领域完整版弹窗：子类筛选 + 全部 ' + p.length + ' 条卡片">' +
           '<span class="ind-ico" aria-hidden="true">' + IND_ICON + '</span>' +
           '<span class="ih-tt">工业领域<em>INDUSTRY WATCH</em></span>' +
         '</button>' +
         '<span class="ih-stats">' + indStatsHTML(p) + '</span>' +
         '<span class="ih-badge">' + esc(indBadgeOf(p)) + '</span>' +
-        (catN ? '<button type="button" class="ih-all cat-open" data-cat="industry" title="打开板块大弹窗：左侧全部 ' + catN + ' 条目录，右侧联动全文">全部 ' + catN + ' 条 ›</button>' : '') +
+        '<button type="button" class="ih-all" data-ind-open="1" title="打开工业领域完整版弹窗：全部 ' + p.length + ' 条">全部 ' + p.length + ' 条 ›</button>' +
         '</div>' +
       '<div class="ih-chips" role="tablist" aria-label="按工业领域子类筛选">' + indChipsHTML(p) + '</div>' +
       '<div class="ih-status"><span>' + left + '</span><span class="ih-sp"></span>' +
