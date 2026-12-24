@@ -388,8 +388,8 @@ chk('视图大弹窗结构在位：#viewDlg / #vdGrid 两列网格 / 标题 / �
   /\.vdlg\{[^}]*position:fixed[^}]*z-index:115/.test(s) && /\.vdlg-body \.vdgrid\{[^}]*flex:1/.test(s));
 chk('视图大弹窗开关：科技财经 / 简报快讯 / 工业领域点芯片弹出（工业领域走 #vdInd）；再点同芯片 / × / 遮罩 / Esc 关闭',
   /function openViewDlg\(kind\)/.test(s) && /function closeViewDlg\(\)/.test(s) &&
-  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,260}?openViewDlg\(vk\)/.test(s) &&
-  /if \(kind === 'ind'\) \{ IND_STATE\.q = \(q \|\| ''\)\.trim\(\); indDlgShell\(\); \}/.test(s) &&
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,520}?openViewDlg\(vk\)/.test(s) &&
+  /if \(kind === 'ind'\) \{ wSt\(wcat\)\.q = \(q \|\| ''\)\.trim\(\); indDlgShell\(\); \}/.test(s) &&
   /e\.target\.closest\('#vdX'\) \|\| e\.target\.closest\('\.vdlg-mask'\)\) \{ closeViewDlg\(\); return; \}/.test(s) &&
   /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
 chk('视图大弹窗渲染目标：renderTF / renderBrief / renderTopic 写入 #vdGrid 与 #vdCnt，实时快讯并入简报快讯页签',
@@ -400,48 +400,79 @@ chk('视图大弹窗内过滤与实时刷新：vdSearch 同步顶栏搜索词只
   /vdInp\.addEventListener\('input'/.test(s) && /function liveViewOn\(\) \{ return VDLG\.kind === 'brief' && BRIEF_TAB === 'live'; \}/.test(s) &&
   /if \(liveViewOn\(\)\) renderBrief\(/.test(s));
 
-// 工业领域整合（2026-12-24）：把《工业领域实验版》并回工作台，替换原工业领域栏（含装备专题入口）
-chk('工业领域整合：子类 9 项（8 子类 + 自动入包）、归属推断 / 池 / 排序 / 封面 / 卡片 / 芯片 / 统计函数齐备',
+// 五板块统一紧凑工作台（2026-12-24）：国内 / 国际 / 地缘 / 军事 / 工业领域全部是「头 + 芯片 + 三列卡片」，共用 #vdInd 板块大弹窗
+chk('五板块统一：W_CATS 五板块 + 各自筛选维度（国内风险档位 / 国际·地缘·军事地区方向 / 工业子类）+ 归一池 / 分组 / 描述 / 封面 / 卡片 / 芯片 / 统计函数齐备',
+  /var W_CATS = \['domestic', 'policy', 'geo', 'military', 'industry'\];/.test(s) &&
+  /var W_MODE = \{ domestic: 'risk', policy: 'region', geo: 'region', military: 'region', industry: 'sub' \};/.test(s) &&
+  /var W_BADGE = \{ domestic: 'DOMESTIC', policy: 'WORLD', geo: 'GEO', military: 'MILITARY', industry: 'INDUSTRY' \};/.test(s) &&
+  /function wAll\(cat, withArch\)/.test(s) && /function wPool\(cat, all, forceAll\)/.test(s) &&
+  /function wGVal\(cat, x\)/.test(s) && /function wGroups\(cat, p\)/.test(s) &&
+  /function wDesc\(cat, p\)/.test(s) && /function wCover\(cat, p\)/.test(s) &&
+  /function wCardHTML\(cat, x, q, compact\)/.test(s) && /function wChipsHTML\(cat, p\)/.test(s) &&
+  /function wStatsHTML\(cat, p\)/.test(s) &&
   /var IND_SUBS = \[[\s\S]{0,460}'技术装备'[\s\S]{0,460}'自动入包'/.test(s) &&
   /function indGuessSub\(a\)/.test(s) && /function indAll\(\)/.test(s) && /a\.cat !== 'industry'\) continue/.test(s) &&
-  /function indPool\(all\)/.test(s) && /function indSort\(arr\)/.test(s) && /function indCover\(p\)/.test(s) &&
-  /function indCardHTML\(x, q, compact\)/.test(s) && /function indJudge\(x\)/.test(s) &&
-  /function indChipsHTML\(p\)/.test(s) && /function indStatsHTML\(p\)/.test(s));
-chk('工业领域整合：首页栏把原通用卡片 + 装备专题入口换成紧凑版（头 + 子类芯片 + 状态行 + 三列卡内滚）',
-  /if \(c\.k === 'industry'\) \{[\s\S]{0,260}indHomeHTML\(q\) \+ '<\/div>';[\s\S]{0,30}return;/.test(s) &&
-  !/data-topic-open/.test(s) && !/eqhd/.test(s) &&
-  /function indHomeHTML\(gq\)/.test(s) && /class="ih-top"/.test(s) && /class="ih-chips"/.test(s) && /class="ih-grid"/.test(s) &&
-  /class="auto-tg ih-auto"[^>]*><input type="checkbox" data-ind-auto="home"/.test(s) &&
-  /data-ind-open="1"/.test(s) &&
-  /\.ih-grid\{[^}]*overflow-y:auto/.test(s) && /\.ih-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(s));
-chk('工业领域整合：弹窗完整视图 #vdInd（头 + 吸顶子类条 + 展开全部 / 含自动入包 / 本板块搜索 + 三列卡 + 口径页脚）',
+  /function indSort\(arr\)/.test(s) && /function indJudge\(x\)/.test(s));
+chk('五板块统一：首页五栏都输出紧凑工作台栏（头 + 芯片 + 状态行 + 三列卡内滚），不再退回标题列表',
+  /function wHomeBuild\(cat, gq\)/.test(s) && /function wPaintHome\(gq\)/.test(s) &&
+  /class="ih-top"><button type="button" class="ih-ttbtn" data-w-open="' \+ cat \+ '"/.test(s) &&
+  /class="ih-chips"/.test(s) && /class="ih-status"/.test(s) && /class="ih-grid"/.test(s) &&
+  /class="auto-tg ih-auto"[^>]*><input type="checkbox" ' \+ \(cat === 'industry' \? 'data-ind-auto="home" ' : ''\) \+ 'data-w-auto="' \+ cat \+ '"/.test(s) &&
+  /class="ih-all" data-w-open="' \+ cat \+ '"/.test(s) &&
+  /\.ih-grid\{[^}]*overflow-y:auto/.test(s) && /\.ih-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(s) &&
+  /function renderNews\(q\)/.test(s) &&
+  /document\.body\.classList\.add\('wpanels'\)/.test(s) &&
+  /CATS\.forEach\(function \(c\) \{\s*if \(!W_MODE\[c\.k\]\) return;\s*var wb = wHomeBuild\(c\.k, q\);/.test(s) &&
+  /html \+= '<div class="nwcol wide" data-cat="' \+ c\.k \+ '"/.test(s) &&
+  !/function colHTML\(/.test(s));
+chk('板块大弹窗 #vdInd 共用：头 / 吸顶芯片条（维度随板块切换）/ 展开全部 / 含自动入包 / 本板块搜索 / 三列卡 / 口径页脚',
   /<div class="vdind" id="vdInd" style="display:none"><\/div>/.test(s) &&
-  /function indDlgShell\(\)/.test(s) && /id="indStats"/.test(s) && /id="indChips"[^>]*role="tablist"/.test(s) &&
+  /function indDlgShell\(\)/.test(s) && /id="indHdName"/.test(s) && /id="indHdEn"/.test(s) && /id="indHdDesc"/.test(s) &&
+  /id="indStats"/.test(s) && /id="indBadge"/.test(s) && /id="indChips"[^>]*role="tablist"/.test(s) &&
   /id="indExpand"/.test(s) && /id="indAuto" data-ind-auto="dlg"/.test(s) && /id="indQ"[^>]*type="search"/.test(s) &&
   /id="indStatus"/.test(s) && /class="ind-grid" id="indGrid"/.test(s) && /id="indFoot"/.test(s) &&
-  /function indPaintDlg\(gq\)/.test(s) && /原稿未标子类，按标签实验性归位/.test(s) &&
+  /function wDlgMeta\(cat\)/.test(s) && /wDimName\(cat\) \+ '芯片筛选/.test(s) &&
+  /function indPaintDlg\(gq\)/.test(s) && /var cat = WDLG\.cat \|\| 'industry', st = wSt\(cat\);/.test(s) &&
+  /indHdName'\); if \(hn\) hn\.textContent = CNAME\[cat\] \|\| cat;/.test(s) &&
+  /indHdEn'\); if \(he\) he\.textContent = W_EN\[cat\] \|\| '';/.test(s) &&
+  /原稿未标子类，按标签实验性归位/.test(s) &&
   /\.vdind\{[^}]*overflow-y:auto/.test(s) && /\.ind-bar\{[^}]*position:sticky;top:0/.test(s) &&
   /\.ind-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(s));
-chk('工业领域整合接线：顶栏「工业领域」芯片 / 首页「展开全部」打开弹窗；芯片筛选 / 展开收起 / 自动入包开关 / 本板块搜索 / 卡片进详情',
-  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,260}?openViewDlg\(vk\)/.test(s) &&
+chk('五板块接线：顶栏「工业领域」芯片与首页栏入口（标题按钮 / 全部 N 条 / 展开全部）打开同一个 #vdInd；芯片筛选 / 展开收起 / 自动入包开关 / 本板块搜索 / 卡片进详情',
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,520}?openViewDlg\(vk\)/.test(s) &&
   /var vk = chip\.id === 'chipTF' \? 'tf' : \(chip\.id === 'chipBrief' \? 'brief' : 'ind'\);/.test(s) &&
-  /if \(kind === 'ind'\) \{ IND_STATE\.q = \(q \|\| ''\)\.trim\(\); indDlgShell\(\); \}/.test(s) &&
+  /var sameInd = VDLG\.kind === 'ind' && \(\(WDLG\.cat \|\| 'industry'\) === 'industry'\);/.test(s) &&
+  /if \(vk === 'ind'\) WDLG\.cat = 'industry';/.test(s) &&
+  /if \(VDLG\.kind === vk && \(vk !== 'ind' \|\| sameInd\)\) closeViewDlg\(\);/.test(s) &&
+  /var wcat = kind === 'ind' \? \(WDLG\.cat \|\| 'industry'\) : '';/.test(s) &&
+  /var meta2 = kind === 'ind' \? wDlgMeta\(wcat\) : meta;/.test(s) &&
+  /var ck = kind === 'ind' \? wChipEl\(wcat\) : document\.getElementById\(meta\.chip\);/.test(s) &&
+  /if \(kind === 'ind'\) \{ wSt\(wcat\)\.q = \(q \|\| ''\)\.trim\(\); indDlgShell\(\); \}/.test(s) &&
   /vgInit\.style\.display = kind === 'ind' \? 'none' : ''/.test(s) &&
   /vs\.style\.display = kind === 'ind' \? 'none' : ''/.test(s) &&
   /else if \(VDLG\.kind === 'ind'\) indPaintDlg\(q\);/.test(s) &&
-  /ind:   \{ title: '工业领域', badge: 'INDUSTRY'/.test(s) &&
   /IND_STATE\.showAll = false; IND_STATE\.q = '';/.test(s) &&
-  /if \(e\.target\.closest\('\[data-ind-open\]'\)\) \{ IND_STATE\.sub = ''; IND_STATE\.showAll = true; openViewDlg\('ind'\); return; \}/.test(s) &&
-  /if \(e\.target\.closest\('#indExpand'\)\) \{ IND_STATE\.showAll = !IND_STATE\.showAll; IND_STATE\.sub = ''; indRepaint\(\); return; \}/.test(s) &&
-  /var indCard = e\.target\.closest\('\.ind-card'\);[\s\S]{0,160}openDetail\(indCard\.getAttribute\('data-k'\), 'industry'\)/.test(s) &&
-  /getAttribute\('data-ind-auto'\)/.test(s) && /if \(e\.target && e\.target\.id === 'indQ'\)/.test(s));
-chk('工业领域统一入口：首页栏头图标标题 + 「全部 N 条 ›」与「展开全部」/ 顶栏芯片都打开同一个工业领域完整版弹窗（#vdInd），不再分叉到通用板块目录弹窗',
-  /class="ih-ttbtn" data-ind-open="1" title="点击打开工业领域完整版弹窗/.test(s) &&
-  /class="ih-all" data-ind-open="1" title="打开工业领域完整版弹窗/.test(s) &&
-  !/class="ih-(?:ttbtn|all) cat-open/.test(s) &&
-  /if \(e\.target\.closest\('\[data-ind-open\]'\)\) \{ IND_STATE\.sub = ''; IND_STATE\.showAll = true; openViewDlg\('ind'\); return; \}/.test(s) &&
+  /W_CATS\.forEach\(function \(k\) \{ if \(k !== 'industry'\) \{ W_STATE\[k\]\.showAll = false; W_STATE\[k\]\.q = ''; \} \}\);/.test(s) &&
+  /var wOpen = e\.target\.closest\('\[data-w-open\]'\);/.test(s) &&
+  /var wcat = wOpen\.getAttribute\('data-w-open'\), wos = wSt\(wcat\);/.test(s) &&
+  /WDLG\.cat = wcat;[\s\S]{0,120}openViewDlg\('ind'\)/.test(s) &&
+  /if \(e\.target\.closest\('#indExpand'\)\) \{[\s\S]{0,160}indRepaint\(\);/.test(s) &&
+  /var indChip = e\.target\.closest\('\.ind-chip'\);/.test(s) &&
+  /var wcChip = indChip\.getAttribute\('data-w-cat'\)/.test(s) &&
+  /isb = indChip\.getAttribute\('data-g'\);/.test(s) &&
+  /if \(isb === null\) isb = indChip\.getAttribute\('data-sub'\) \|\| '';/.test(s) &&
+  /var indCard = e\.target\.closest\('\.ind-card'\);\s*if \(indCard && indCard\.getAttribute\('data-k'\)\) \{ openDetail\(indCard\.getAttribute\('data-k'\), indCard\.getAttribute\('data-cat'\)/.test(s) &&
+  /waCat = e\.target\.getAttribute\('data-w-auto'\), iaMode = e\.target\.getAttribute\('data-ind-auto'\);/.test(s) &&
+  /var autoCat = waCat \|\| \(iaMode === 'home' \? 'industry' : \(WDLG\.cat \|\| 'industry'\)\);/.test(s) &&
+  /if \(e\.target && e\.target\.id === 'indQ'\) \{[\s\S]{0,420}indPaintDlg\(\);/.test(s));
+chk('首页五板块网格：body.wpanels 下 #nwGrid 两列 × 自动行高可内滚；我的收录切换时退出 wpanels 恢复原列表视图；五栏入口统一走 data-w-open',
+  /body\.wpanels #nwGrid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);grid-template-rows:none;grid-auto-rows:224px;flex:1;min-height:0;overflow-y:auto/.test(s) &&
+  /body\.wpanels #nwGrid \.nwcol\.wide\{grid-column:auto\}/.test(s) &&
+  /document\.body\.classList\.remove\('wpanels'\)/.test(s) &&
+  /class="ih-ttbtn" data-w-open="' \+ cat \+ '"/.test(s) &&
   /\.ih-ttbtn\{/.test(s) && /\.ih-ttbtn:hover \.ih-tt\{/.test(s) &&
-  /\.ih-all\{[^}]*border-left:1px solid/.test(s) && /\.ih-all:hover\{/.test(s));
+  /\.ih-all\{[^}]*border-left:1px solid/.test(s) && /\.ih-all:hover\{/.test(s) &&
+  !/data-ind-open/.test(s) && !/data-topic-open/.test(s) && !/eqhd/.test(s));
 
 // 17 地图放大改造（2026-12-18 新增）：中栏地图占满、热点清单右移、点击放大弹层
 const mapCss = (() => { const a = s.indexOf('<style'), b = s.indexOf('</style>', a); return a >= 0 && b > a ? s.slice(a, b) : ''; })();
@@ -659,7 +690,7 @@ chk('热点态势对比：每日快照写 localStorage（monitor.hot.snap.v1，�
   /首次生成 · 暂无昨日基线/.test(s) && /'新增 \+' \+ st\.n/.test(s) && /'归零 ' \+ pn/.test(s) &&
   /function renderWatch\(\)[\s\S]*?saveHotSnap\(hc\);/.test(s));
 chk('简报快讯接线：chip 弹窗 / 页签切换 / 输入框过滤 / 点条目开详情 / 导出与复制按钮 / 右上导出按钮在简报页签走 downloadBrief',
-  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,260}?openViewDlg\(vk\)/.test(s) &&
+  /if \(chip\.id === 'chipTF' \|\| chip\.id === 'chipBrief' \|\| chip\.id === 'chipIndustry'\) \{[\s\S]{0,520}?openViewDlg\(vk\)/.test(s) &&
   /var bnTab = e\.target\.closest\('\.bntab'\);[\s\S]{0,220}?BRIEF_TAB = bnTab\.getAttribute\('data-bntab'\) === 'live' \? 'live' : 'daily';/.test(s) &&
   /if \(VDLG\.kind\) \{[\s\S]{0,520}renderViewDlg\(inp\.value\);[\s\S]{0,40}return;/.test(s) &&
   /e\.target\.closest\('\.ni,\.w,\.ti,\.brief-i'\)/.test(s) &&

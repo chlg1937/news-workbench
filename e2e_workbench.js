@@ -92,7 +92,7 @@ function getJSON(url) {
     await sleep(800);
 
     // 1. 首页基础
-    const base = await evalJS('(function(){var g=document.querySelector(".nwgrid");var cs=document.querySelectorAll(".tb-chips a");var ind=document.querySelector(\'.nwcol[data-cat="industry"]\');return {title:document.title,cards:document.querySelectorAll(".nwgrid .ni").length,chips:cs.length,labels:Array.prototype.map.call(cs,function(a){return a.textContent.replace(/\\d+$/,"").trim()}).join("|"),tf:!!document.getElementById("chipTF"),coll:!!document.getElementById("chipCollect"),brief:!!document.getElementById("chipBrief"),briefTxt:(document.getElementById("chipBrief")||{}).textContent||"",briefN:((document.getElementById("briefN")||{}).textContent||""),chipsH:cs.length>1?Math.round(cs[cs.length-1].getBoundingClientRect().top-cs[0].getBoundingClientRect().top):99,catCols:document.querySelectorAll(".nwcol[data-cat]:not([data-cat=focus])").length,newsCol:!!document.querySelector(\'.nwcol[data-cat="news"]\'),eq:!!document.querySelector(".nwcol[data-cat=industry] .eqhd"),indW:ind?Math.round(ind.getBoundingClientRect().width):0}})()');
+    const base = await evalJS('(function(){var g=document.querySelector(".nwgrid");var cs=document.querySelectorAll(".tb-chips a");var ind=document.querySelector(\'.nwcol[data-cat="industry"]\');return {title:document.title,cards:document.querySelectorAll(".nwgrid .ind-card").length,chips:cs.length,labels:Array.prototype.map.call(cs,function(a){return a.textContent.replace(/\\d+$/,"").trim()}).join("|"),tf:!!document.getElementById("chipTF"),coll:!!document.getElementById("chipCollect"),brief:!!document.getElementById("chipBrief"),briefTxt:(document.getElementById("chipBrief")||{}).textContent||"",briefN:((document.getElementById("briefN")||{}).textContent||""),chipsH:cs.length>1?Math.round(cs[cs.length-1].getBoundingClientRect().top-cs[0].getBoundingClientRect().top):99,catCols:document.querySelectorAll(".nwcol[data-cat]:not([data-cat=focus])").length,newsCol:!!document.querySelector(\'.nwcol[data-cat="news"]\'),eq:!!document.querySelector(".nwcol[data-cat=industry] .eqhd"),indW:ind?Math.round(ind.getBoundingClientRect().width):0}})()');
     chk('页面标题正确', base.title === '全球新闻情报工作台1.0版', base.title);
     chk('首页五板块渲染正常（≥15 条）', base.cards >= 15, base.cards + ' 条');
     chk('顶栏芯片 10 枚（较原 13 枚减 3）', base.chips === 10, base.chips + ' 枚：' + base.labels);
@@ -174,7 +174,7 @@ function getJSON(url) {
     // 视图大弹窗：× 关闭 → 主区域仍是七栏，chip 高亮恢复（总览）
     await evalJS('(function(){document.getElementById("vdX").click();return 1})()');
     await sleep(400);
-    const vdClosed = await evalJS('(function(){var d=document.getElementById("viewDlg");var g=document.getElementById("nwGrid");return {vdOn:d.classList.contains("on"),vdEmpty:document.getElementById("vdGrid").children.length,mainTf:g.classList.contains("tfmode"),cards:g.querySelectorAll(".ni").length,active:(document.querySelector(".tb-chips a.on")||{}).textContent||""}})()');
+    const vdClosed = await evalJS('(function(){var d=document.getElementById("viewDlg");var g=document.getElementById("nwGrid");return {vdOn:d.classList.contains("on"),vdEmpty:document.getElementById("vdGrid").children.length,mainTf:g.classList.contains("tfmode"),cards:g.querySelectorAll(".ind-card").length,active:(document.querySelector(".tb-chips a.on")||{}).textContent||""}})()');
     chk('简报快讯关闭：× 关闭后主区域保持五板块、chip 高亮恢复总览', !vdClosed.vdOn && !vdClosed.mainTf && vdClosed.cards >= 15 && /总览/.test(vdClosed.active), vdClosed.cards + ' 卡 / ' + vdClosed.active + ' / 弹窗残留子节点 ' + vdClosed.vdEmpty);
 
     // 1c. 简报快讯 · 每日简报页签：四条主线要点 + 热点态势对比 + 快照 + 导出
@@ -208,7 +208,7 @@ function getJSON(url) {
     // 退出恢复七栏
     await evalJS('(function(){var a=document.querySelectorAll(".tb-chips a");for(var i=0;i<a.length;i++){if(a[i].textContent.trim()==="总览"){a[i].click();break;}}return 1})()');
     await sleep(300);
-    const backHome = await evalJS('(function(){var g=document.getElementById("nwGrid");return {tf:g.classList.contains("tfmode"),cards:g.querySelectorAll(".ni").length,cols:g.querySelectorAll(".nwcol[data-cat]:not([data-cat=focus])").length,open:document.getElementById("viewDlg").classList.contains("on")}})()');
+    const backHome = await evalJS('(function(){var g=document.getElementById("nwGrid");return {tf:g.classList.contains("tfmode"),cards:g.querySelectorAll(".ind-card").length,cols:g.querySelectorAll(".nwcol[data-cat]:not([data-cat=focus])").length,open:document.getElementById("viewDlg").classList.contains("on")}})()');
     chk('关闭简报快讯弹窗后回到总览五板块', !backHome.open && !backHome.tf && backHome.cols === 5 && backHome.cards >= 15, backHome.cards + ' 条 / ' + backHome.cols + ' 板块');
 
     // 2. 输入即搜（防抖后自动联网）
@@ -309,21 +309,21 @@ function getJSON(url) {
     }, 30000, '更新包拉取完成');
     chk('更新包已拉取（railUpdate 标题含最后更新）', upd && /最后更新\s+\d{4}-\d{2}-\d{2}/.test(upd.t), upd && upd.t);
     await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="周度盘点";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
-    const weekly = await waitFor(() => !!document.querySelector('.nwgrid .ni[data-k="u1213w"]'), 6000, '周度盘点卡片').catch(() => false);
+    const weekly = await waitFor(() => !!document.querySelector('.nwgrid .ind-card[data-k="u1213w"]'), 6000, '周度盘点卡片').catch(() => false);
     chk('周度盘点条目已并入页面（卡片 data-k=u1213w）', weekly);
     // 6b-2. 误挂回归：会宁震区「恢复供电」条目不得挂到「算力—电力」脉络
     await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="会宁震区全面恢复供电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
-    const qCard = await waitFor(() => !!document.querySelector('.nwgrid .ni[data-k="u1216z"]'), 6000, '会宁供电条目卡片').catch(() => false);
+    const qCard = await waitFor(() => !!document.querySelector('.nwgrid .ind-card[data-k="u1216z"]'), 6000, '会宁供电条目卡片').catch(() => false);
     chk('会宁震区恢复供电条目可见（data-k=u1216z）', qCard);
     if (qCard) {
-      await evalJS('(function(){document.querySelector(\'.nwgrid .ni[data-k="u1216z"]\').click();return 1})()');
+      await evalJS('(function(){document.querySelector(\'.nwgrid .ind-card[data-k="u1216z"]\').click();return 1})()');
       const quake = await waitFor(() => {
         var d = document.getElementById('dlg');
         if (!d || getComputedStyle(d).display === 'none') return false;
         var v = (document.getElementById('dlgViews') || {}).textContent || '';
-        return { on: true, title: (document.getElementById('dlgTitle') || {}).textContent || '', f5: /算力—电力/.test(v), lattice: /CONTEXT LATTICE/.test(v) };
+        return { on: true, title: (document.getElementById('dlgTitle') || {}).textContent || '', cat: (document.getElementById('dlgCat') || {}).textContent || '', f5: /算力—电力/.test(v), lattice: /CONTEXT LATTICE/.test(v) };
       }, 6000, '会宁条目详情弹层').catch(() => null);
-      chk('会宁震区条目详情可打开', !!(quake && quake.on && /会宁/.test(quake.title)), quake && quake.title.slice(0, 26));
+      chk('会宁震区条目详情可打开（分类为国内要闻）', !!(quake && quake.on && /会宁/.test(quake.title) && /国内要闻/.test(quake.cat)), quake && (quake.title.slice(0, 26) + ' / ' + quake.cat));
       chk('会宁震区条目不再误挂「算力—电力」脉络', !!(quake && !quake.f5 && !quake.lattice), quake && ('f5=' + quake.f5 + ' lattice=' + quake.lattice));
       await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
       await sleep(300);
@@ -434,6 +434,63 @@ function getJSON(url) {
     await evalJS('(function(){document.getElementById("chipIndustry").click();return 1})()');
     await sleep(400);
     chk('再点「工业领域」芯片关闭弹窗且恢复芯片态', await evalJS('(function(){return !document.getElementById("viewDlg").classList.contains("on") && getComputedStyle(document.getElementById("vdInd")).display === "none" && !document.querySelector(".tb-chips a.on#chipIndustry")})()'));
+
+    // 6c. 五板块统一紧凑工作台（2026-12-24）：国内 / 国际 / 地缘 / 军事四栏与工业领域同构（头 + 芯片 + 三列卡），共用 #vdInd 板块大弹窗
+    const wPanels = await evalJS('(function(){var cats=["domestic","policy","geo","military","industry"];var info={};cats.forEach(function(k){var c=document.querySelector(\'#nwGrid .nwcol[data-cat="\'+k+\'"]\');if(!c){info[k]={miss:1};return}var ch=c.querySelector(".ind-chip");info[k]={home:!!c.querySelector(".ind-home"),top:!!c.querySelector(".ih-top .ih-ttbtn"),all:!!c.querySelector(".ih-all"),chips:c.querySelectorAll(".ind-chip").length,cards:c.querySelectorAll(".ind-card").length,dim:ch&&ch.hasAttribute("data-g")?"g":(ch&&ch.hasAttribute("data-sub")?"sub":"")}});return info})()');
+    const wCatsOk = ['domestic','policy','geo','military','industry'].every(function (k) { return wPanels[k] && wPanels[k].home && wPanels[k].top && wPanels[k].all && wPanels[k].chips >= 2 && wPanels[k].cards >= 1 && wPanels[k].dim === (k === 'industry' ? 'sub' : 'g'); });
+    chk('四栏同构：国内 / 国际 / 地缘 / 军事首页栏也是「头 + 芯片 + 三列卡」紧凑工作台（芯片维度为风险档位 / 地区方向），不再回退标题列表', wCatsOk, Object.keys(wPanels).map(function (k) { return k + ':' + wPanels[k].cards + '卡/' + wPanels[k].chips + '芯/' + wPanels[k].dim; }).join(' '));
+
+    // 国内要闻栏 · 风险档位芯片筛选
+    const domChip = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="domestic"]\');var b=[].slice.call(col.querySelectorAll(".ind-chip")).filter(function(x){return x.getAttribute("data-g")==="high"})[0];if(!b)return false;b.click();return true})()');
+    await sleep(400);
+    const domF = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="domestic"]\');var cards=[].slice.call(col.querySelectorAll(".ind-card"));var on=col.querySelector(".ind-chip.on");return {n:cards.length,allHigh:cards.length>0&&cards.every(function(c){return /高风险/.test((c.querySelector(".irisk")||{}).textContent||"")}),on:on?on.getAttribute("data-g"):"",status:(col.querySelector(".ih-status")||{}).textContent||"",pol:document.querySelectorAll(\'#nwGrid .nwcol[data-cat="policy"] .ind-card\').length}})()');
+    chk('国内要闻栏 · 风险档位芯片：点「高风险」只留高风险卡（状态行写明风险档位），其它栏不受影响', domChip && domF.n >= 1 && domF.allHigh && domF.on === 'high' && /风险档位「高风险」/.test(domF.status) && domF.pol >= 1, domF.n + ' 卡 / ' + domF.status.replace(/\s+/g, ' ').trim().slice(0, 34));
+    await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="domestic"]\');var b=[].slice.call(col.querySelectorAll(".ind-chip")).filter(function(x){return x.getAttribute("data-g")===""})[0];b.click();return 1})()');
+    await sleep(350);
+
+    // 国际新闻栏 ·「全部 N 条 ›」→ 共用板块大弹窗 #vdInd
+    const polBtn = await evalJS('(function(){var b=document.querySelector(\'#nwGrid .nwcol[data-cat="policy"] .ih-all\');if(!b)return null;var m=/(\\d+)/.exec(b.textContent||"");var t=(b.textContent||"").trim();b.click();return {txt:t,n:m?+m[1]:0}})()');
+    await sleep(650);
+    const polDlg = await evalJS('(function(){var d=document.getElementById("viewDlg");var ind=document.getElementById("vdInd");var g=document.getElementById("indGrid");var cards=g?[].slice.call(g.querySelectorAll(".ind-card")):[];return {on:d.classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||"",badge:(document.getElementById("vdBadge")||{}).textContent||"",hd:(document.getElementById("indHdName")||{}).textContent||"",hdEn:(document.getElementById("indHdEn")||{}).textContent||"",indShown:getComputedStyle(ind).display,gridShown:getComputedStyle(document.getElementById("vdGrid")).display,searchShown:getComputedStyle(document.getElementById("vdSearch")).display,cards:cards.length,allPolicy:cards.length>0&&cards.every(function(c){return c.getAttribute("data-cat")==="policy"}),chips:document.querySelectorAll("#indChips .ind-chip").length,chipG:!!document.querySelector("#indChips .ind-chip")&&document.querySelector("#indChips .ind-chip").hasAttribute("data-g"),foot:(document.getElementById("indFoot")||{}).textContent||"",chipOn:/国际/.test((document.querySelector(".tb-chips a.on")||{}).textContent||""),mainCols:document.querySelectorAll("#nwGrid .nwcol[data-cat]:not([data-cat=focus])").length,mainCards:document.querySelectorAll("#nwGrid .ind-card").length}})()');
+    chk('国际新闻栏「全部 N 条 ›」→ 共用板块大弹窗 #vdInd（标题/徽标/头图切换为国际新闻，地区方向芯片 + 全部卡片，主区保持五板块）', !!polBtn && polBtn.n >= 1 && polDlg.on && polDlg.title === '国际新闻' && polDlg.badge === 'WORLD' && polDlg.hd === '国际新闻' && polDlg.hdEn === 'WORLD WATCH' && polDlg.indShown !== 'none' && polDlg.gridShown === 'none' && polDlg.searchShown === 'none' && polDlg.cards === polBtn.n && polDlg.allPolicy && polDlg.chipG && polDlg.chipOn && polDlg.mainCols === 5, (polBtn && polBtn.txt) + ' / ' + polDlg.cards + ' 卡 / 主区 ' + polDlg.mainCols + ' 栏');
+    chk('国际新闻弹窗：口径页脚写明「地区方向」筛选与自动入包口径', /芯片按.*地区方向.*筛选/.test(polDlg.foot) && /自动入包/.test(polDlg.foot), polDlg.foot.replace(/\s+/g, ' ').slice(0, 56));
+
+    // 弹窗内地区方向芯片筛选（取第一枚方向芯片）
+    const polChip = await evalJS('(function(){var cs=[].slice.call(document.querySelectorAll("#indChips .ind-chip"));var b=cs[1];if(!b)return null;var g=b.getAttribute("data-g");b.click();return {g:g,label:(b.textContent||"").replace(/\\d+$/,"").trim()}})()');
+    await sleep(400);
+    const polF = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var st=(document.getElementById("indStatus")||{}).textContent||"";var ex=document.getElementById("indExpand");return {n:cards.length,allPolicy:cards.length>0&&cards.every(function(c){return c.getAttribute("data-cat")==="policy"}),status:st,exHidden:getComputedStyle(ex).display==="none",title:(document.getElementById("indHdName")||{}).textContent||""}})()');
+    chk('国际新闻弹窗 · 地区方向芯片筛选：只留该方向卡片、状态行写明地区方向、「展开全部」隐藏', !!polChip && polF.n >= 1 && polF.n < polBtn.n && polF.allPolicy && /地区方向「/.test(polF.status) && polF.exHidden && polF.title === '国际新闻', (polChip && polChip.label) + ' → ' + polF.n + ' 卡');
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(450);
+    const afterPol = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="policy"]\');var g=col.querySelector(".ih-grid");return {vd:document.getElementById("viewDlg").classList.contains("on"),ind:getComputedStyle(document.getElementById("vdInd")).display,active:(document.querySelector(".tb-chips a.on")||{}).textContent||"",cards:col.querySelectorAll(".ind-card").length,cols:document.querySelectorAll("#nwGrid .nwcol[data-cat]:not([data-cat=focus])").length,scrollH:g?g.scrollHeight:0,clientH:g?g.clientHeight:0}})()');
+    chk('Esc 关闭国际新闻弹窗：回到首页五栏、芯片高亮恢复、国际栏仍为紧凑封面态且卡区可内滚', !afterPol.vd && afterPol.ind === 'none' && /总览/.test(afterPol.active) && afterPol.cols === 5 && afterPol.cards >= 1 && afterPol.scrollH > afterPol.clientH, afterPol.cards + ' 卡 / 滚 ' + afterPol.scrollH + '>' + afterPol.clientH);
+
+    // 军事动向栏 · 含自动入包开关（首页栏，data-w-auto）
+    const milBefore = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="military"]\');var st=(col.querySelector(".ih-stats")||{}).textContent||"";var m=/研判稿\\s*(\\d+)/.exec(st);var an=col.querySelector(".ih-auto em");return {cards:col.querySelectorAll(".ind-card").length,chips:col.querySelectorAll(".ind-chip").length,stats:st,auto:!!col.querySelector(\'[data-w-auto="military"]\'),n:m?+m[1]:0,autoN:an?+an.textContent:0}})()');
+    await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="military"]\');var c=col.querySelector(\'[data-w-auto="military"]\');if(c)c.click();return 1})()');
+    await sleep(450);
+    const milAfter = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="military"]\');var cards=[].slice.call(col.querySelectorAll(".ind-card"));var auto=cards.filter(function(c){return c.classList.contains("is-auto")});return {cards:cards.length,auto:auto.length,chips:col.querySelectorAll(".ind-chip").length,stats:(col.querySelector(".ih-stats")||{}).textContent||"",autoNote:auto[0]?((auto[0].querySelector(".iyj")||{}).textContent||""):"",autoOn:!!(col.querySelector(\'[data-w-auto="military"]\')||{}).checked}})()');
+    const milTotal = milBefore.n + milBefore.autoN;
+    chk('军事动向栏 · 含自动入包开关：并入自动条目（卡片与芯片增加、统计变「全部条目」、虚线卡标「未作研判」）', milBefore.auto && milAfter.autoOn && milAfter.cards > milBefore.cards && milAfter.auto >= 1 && milAfter.chips > milBefore.chips && new RegExp('全部条目\\s*' + milTotal).test(milAfter.stats) && /未作研判/.test(milAfter.autoNote), milBefore.cards + '→' + milAfter.cards + ' 卡 / 自动 ' + milAfter.auto + ' / 芯片 ' + milBefore.chips + '→' + milAfter.chips + ' / 全部 ' + milTotal);
+    await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="military"]\');var c=col.querySelector(\'[data-w-auto="military"]\');if(c)c.click();return 1})()');
+    await sleep(450);
+    const milBack = await evalJS('(function(){var col=document.querySelector(\'#nwGrid .nwcol[data-cat="military"]\');return {cards:col.querySelectorAll(".ind-card").length,chips:col.querySelectorAll(".ind-chip").length,stats:(col.querySelector(".ih-stats")||{}).textContent||""}})()');
+    chk('军事动向栏 · 关闭自动入包后恢复研判稿口径', milBack.cards === milBefore.cards && milBack.chips === milBefore.chips && new RegExp('研判稿\\s*' + milBefore.n).test(milBack.stats), milBack.cards + ' 卡 / ' + milBack.chips + ' 芯片');
+
+    // 地缘热点栏 ·「全部 N 条 ›」→ 共用弹窗（标题地缘热点 / GEO），再点顶栏芯片（工业领域）能切到工业弹窗
+    const geoBtn = await evalJS('(function(){var b=document.querySelector(\'#nwGrid .nwcol[data-cat="geo"] .ih-all\');if(!b)return null;var m=/(\\d+)/.exec(b.textContent||"");b.click();return {n:m?+m[1]:0}})()');
+    await sleep(650);
+    const geoDlg = await evalJS('(function(){var d=document.getElementById("viewDlg");var cards=document.querySelectorAll("#indGrid .ind-card");var chipOn=(document.querySelector(".tb-chips a.on")||{}).textContent||"";return {on:d.classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||"",badge:(document.getElementById("vdBadge")||{}).textContent||"",hd:(document.getElementById("indHdName")||{}).textContent||"",cards:cards.length,allGeo:[].slice.call(cards).every(function(c){return c.getAttribute("data-cat")==="geo"}),chipG:!!document.querySelector("#indChips .ind-chip")&&document.querySelector("#indChips .ind-chip").hasAttribute("data-g"),chipOn:chipOn.trim()}})()');
+    chk('地缘热点栏「全部 N 条 ›」→ 共用板块大弹窗（标题/徽标/头图切换为地缘热点，地区方向芯片，卡片全属 data-cat=geo）', !!geoBtn && geoDlg.on && geoDlg.title === '地缘热点' && geoDlg.badge === 'GEO' && geoDlg.hd === '地缘热点' && geoDlg.cards === geoBtn.n && geoDlg.allGeo && geoDlg.chipG, geoDlg.title + ' / ' + geoDlg.cards + ' 卡 / 顶栏高亮 ' + geoDlg.chipOn);
+    // 顶栏「工业领域」芯片：切到工业领域弹窗（换板块而非关闭）
+    await evalJS('(function(){document.getElementById("chipIndustry").click();return 1})()');
+    await sleep(500);
+    const switchDlg = await evalJS('(function(){var d=document.getElementById("viewDlg");var cards=document.querySelectorAll("#indGrid .ind-card");return {on:d.classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||"",hd:(document.getElementById("indHdName")||{}).textContent||"",badge:(document.getElementById("vdBadge")||{}).textContent||"",cards:cards.length,allInd:[].slice.call(cards).every(function(c){return c.getAttribute("data-cat")==="industry"}),chipOn:!!document.querySelector(".tb-chips a.on#chipIndustry"),chips:document.querySelectorAll("#indChips .ind-chip").length}})()');
+    chk('弹窗内切换板块：地缘弹窗打开时点顶栏「工业领域」芯片 → 切到工业领域弹窗（封面 8 卡 / 9 芯片，不误关）', switchDlg.on && switchDlg.title === '工业领域' && switchDlg.hd === '工业领域' && switchDlg.badge === 'INDUSTRY' && switchDlg.cards === 8 && switchDlg.allInd && switchDlg.chipOn && switchDlg.chips === 9, switchDlg.cards + ' 卡 / 芯片 ' + switchDlg.chips);
+    await evalJS('(function(){document.getElementById("chipIndustry").click();return 1})()');
+    await sleep(450);
+    const afterSwitch = await evalJS('(function(){return {vd:document.getElementById("viewDlg").classList.contains("on"),active:(document.querySelector(".tb-chips a.on")||{}).textContent||""}})()');
+    chk('再点「工业领域」芯片关闭弹窗并恢复总览高亮', !afterSwitch.vd && /总览/.test(afterSwitch.active), afterSwitch.active.trim());
 
     // 7. 清空搜索回到总览 → 聚焦追踪栏 12 张卡 + 点栏头打开追踪台
     await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
