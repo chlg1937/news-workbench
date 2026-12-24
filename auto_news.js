@@ -141,11 +141,32 @@ function pickSub(title, ch, cat) {
   return '';
 }
 
+/* 官方表述归一（2026-12-24）：部分源稿用简称（如「美总统」），自动入包前按官方规范补全，避免简称进库 */
+function officialFix(s) {
+  let t = String(s || '');
+  if (!t) return t;
+  const reps = [
+    [/美总统/g, '美国总统'], [/俄总统/g, '俄罗斯总统'], [/乌总统/g, '乌克兰总统'], [/以总理/g, '以色列总理'],
+    [/美副总统/g, '美国副总统'], [/美防长/g, '美国国防部长'], [/美财长/g, '美国财政部长'], [/美防部(?!长)/g, '美国国防部'], [/美财政部/g, '美国财政部'],
+    [/俄外长/g, '俄罗斯外长'], [/俄防长/g, '俄罗斯国防部长'], [/俄国防部/g, '俄罗斯国防部'],
+    [/德外长/g, '德国外长'], [/乌总理/g, '乌克兰总理'], [/乌外长/g, '乌克兰外长'], [/乌防长/g, '乌克兰国防部长'],
+    [/美国务卿/g, '美国国务卿'], [/美务卿/g, '美国国务卿'], [/沙特主导联军/g, '沙特主导的多国联军'],
+    [/伊朗革命卫队/g, '伊朗伊斯兰革命卫队'], [/(?<!伊斯兰)革命卫队/g, '伊斯兰革命卫队'],
+    [/国务委员长(?!会)/g, '国务委员会委员长'],
+    [/埃森科特/g, '艾森科特'], [/泽伦斯基/g, '泽连斯基']
+  ];
+  reps.forEach(([re, to]) => { t = t.replace(re, to); });
+  t = t.replace(/(也门)?胡塞武装/, function (m, y) { return y ? m : '也门胡塞武装'; });
+  t = t.replace(/(?:共建「?)?一带一路」?/g, '共建「一带一路」');
+  t = t.replace(/(?:台湾「?)?中央社」?/g, '台湾「中央社」');
+  return t;
+}
+
 /* 单条实时快讯 → 标准条目 raw（与 news_inbox.json 的条目结构一致，供 make_news_pack 合并） */
 function toAutoRaw(it, key) {
   if (!it || !it.title || !/^https?:\/\//i.test(it.url || '')) return null;
   const ch = it.ch || '要闻';
-  const title = stripTag(it.title).slice(0, 120);
+  const title = officialFix(stripTag(it.title).slice(0, 120));
   if (!title || SOFT_RE.test(title)) return null;
   const region = pickRegion(title, ch);
   if (REGION_OK.indexOf(region) < 0) return null;
@@ -161,7 +182,7 @@ function toAutoRaw(it, key) {
   const mmdd = dateFull ? dateFull.slice(5, 10) : '';
   if (!/^\d{2}-\d{2}$/.test(mmdd)) return null;
   const srcName = it.src || '官方发布';
-  const sum = String(it.summary || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+  const sum = officialFix(String(it.summary || '').replace(/\s+/g, ' ').trim().slice(0, 180)).slice(0, 180);
   const progress = sum ? (/[。！？.!?]$/.test(sum) ? sum : sum + '。') : (srcName + ' ' + (it.time || dateFull) + ' 发布快讯：' + title + '。');
   const raw = {
     cat: cat,
@@ -309,7 +330,7 @@ function appendFromLive(items, root, opts) {
   return { added: addedKeys.length, keys: addedKeys, total: st.order.length };
 }
 
-module.exports = { toAutoRaw, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, REGION_OK, AUTO_MAX, PER_REFRESH, VOCAB, FRESH_HOURS_CH };
+module.exports = { toAutoRaw, officialFix, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, REGION_OK, AUTO_MAX, PER_REFRESH, VOCAB, FRESH_HOURS_CH };
 
 /* 命令行自检：node auto_news.js sample.json [limit] —— 只打印将要入包的条目，不写文件 */
 if (require.main === module) {

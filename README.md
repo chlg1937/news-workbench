@@ -36,7 +36,7 @@ node websearch_server.js        # 启动本地服务（默认 127.0.0.1:8756）
 
 ```bash
 npm start                       # 同上
-npm run verify                  # 静态回归（251 项断言）
+npm run verify                  # 静态回归（252 项断言）
 npm run e2e                     # 端到端回归（需服务在线 + 本机 Edge，92 项）
 npm run health                  # 只读数据体检 → health_report.json
 npm run build:news              # 重建 news.js

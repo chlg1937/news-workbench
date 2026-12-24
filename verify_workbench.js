@@ -288,7 +288,11 @@ const badSrc = iKeys.filter(k => {
   return !us.some(u => /^https?:\/\//i.test(u));
 });
 chk('收件箱每条带 http(s) 原文链接（周度盘点为库内复盘、豁免）', badSrc.length === 0, badSrc.join(','));
-const bothTxt = s + JSON.stringify(INBOX);
+const newsRaw = fs.readFileSync(path.join(__dirname, 'news.js'), 'utf8');
+const autoRaw = fs.readFileSync(path.join(__dirname, 'news_auto.json'), 'utf8');
+const viewsRaw = fs.readFileSync(path.join(__dirname, 'views_inbox.json'), 'utf8');
+// 合规扫描范围（2026-12-24 扩）：内嵌页 + 收件箱 + 外置更新包 news.js + 自动入包原始库 + 观点收件箱
+const bothTxt = s + JSON.stringify(INBOX) + '\n' + newsRaw + '\n' + autoRaw + '\n' + viewsRaw;
 chk('无未知信源域名（shhjyg 等）残留', bothTxt.indexOf('shhjyg.com') < 0);
 chk('无繁简混用「組」/错字「苏主导联军」', bothTxt.indexOf('組') < 0 && bothTxt.indexOf('苏主导联军') < 0);
 chk('译名统一为新华社口径「艾森科特」', bothTxt.indexOf('埃森科特') < 0 && (bothTxt.match(/艾森科特/g) || []).length >= 5, (bothTxt.match(/艾森科特/g) || []).length);
@@ -317,6 +321,8 @@ const OFFICIAL_BAN = [
   [/国务委员长(?!会)/, '国务委员长（缺「委员会」）'], [/博雷利/, '博雷利（过时欧盟高代）'],
   [/(?<!台湾「)中央社/, '中央社（缺台湾「」）'], [/伊朗革命卫队/, '伊朗革命卫队（缺伊斯兰）'],
   [/(?<!伊斯兰)革命卫队/, '革命卫队（缺伊斯兰）'], [/(?<!共建「)一带一路/, '一带一路（缺共建「」）'],
+  [/沙特主导联军/, '沙特主导联军（缺「的多国」）'], [/美副总统/, '美副总统'], [/美国务卿|美务卿/, '美国务卿/美务卿'],
+  [/俄防长/, '俄防长'], [/乌外长/, '乌外长'], [/乌防长/, '乌防长'],
   [/台湾总统|台湾政府|台湾国|台湾外交/, '台独式称谓']
 ];
 const offHit = OFFICIAL_BAN.filter(([re]) => re.test(bothTxt)).map(([, nm]) => nm);
@@ -324,6 +330,23 @@ chk('地名/称呼无禁用简写与过时称谓（俄总统/美总统/防长/�
 const MUST_OFFICIAL = ['中国台湾地区', '台湾地区领导人', '乌克兰总统泽连斯基', '俄罗斯总统普京', '美国总统特朗普', '以色列总理艾森科特', '朝鲜国务委员会委员长', '伊朗伊斯兰革命卫队', '也门胡塞武装', '巴勒斯坦解放组织', '共建「一带一路」', '钓鱼岛', '中印边界'];
 const offMiss = MUST_OFFICIAL.filter(w => bothTxt.indexOf(w) < 0);
 chk('官方规范表述在位（中国台湾地区 / 台湾地区领导人 / 各国元首职务+姓名 / 机构全称 / 共建「一带一路」）', offMiss.length === 0, offMiss.join('、'));
+// 机构全称首现（2026-12-24 新增）：同一条目内短称不得早于全称出现（覆盖内嵌页 / 收件箱 / 外置更新包）
+const orgFirstBad = [];
+(() => {
+  let UA = {};
+  try { const sb2 = {}; new Function('window', newsRaw)(sb2); UA = (sb2.NEWS_UPDATE && sb2.NEWS_UPDATE.articles) || {}; } catch (e) {}
+  const pairs = [['也门胡塞武装', '胡塞武装'], ['伊朗伊斯兰革命卫队', '革命卫队'], ['沙特主导的多国联军', '多国联军'], ['台湾「中央社」', '中央社']];
+  [A, IA, UA].forEach(pool => Object.keys(pool).forEach(k => {
+    const a = pool[k]; if (!a) return;
+    const t = [a.title || '', a.lede || '', ...((a.secs || []).map(x => (x && x[1]) || ''))].join('\n');
+    pairs.forEach(([full, short]) => {
+      const si = t.indexOf(short); if (si < 0) return;
+      const fi = t.indexOf(full);
+      if (fi < 0 || fi > si) orgFirstBad.push(k + ':' + short);
+    });
+  }));
+})();
+chk('机构全称首现：也门胡塞武装 / 伊朗伊斯兰革命卫队 / 沙特主导的多国联军 / 台湾「中央社」同条目内不先用短称', orgFirstBad.length === 0, [...new Set(orgFirstBad)].slice(0, 8).join(','));
 
 // 16 实时快讯（2026-12-17 新增）：打开页面即抓官方源；只读快讯层，不污染库内统计
 const liveSrvStart = srv.indexOf('const LIVE_TTL');

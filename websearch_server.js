@@ -851,7 +851,7 @@ const GH_REPOS = [
 // 明显与情报主题无关的噪声仓库（游戏破解 / 钱包助记词 / 许可证套利等）不入列
 const GH_NOISE_RE = /jailbreak|cheat|crack|keygen|vanitygen|btcrecover|giveaway|airdrop|porn|nsfw|enhanced fork|license hack|free tokens|auto.?clicker|wallpaper/i;
 let ghTrendCache = { ts: 0, data: null };
-const ghRelCache = {};
+let ghRelCache = {};
 const GH_SNAP_FILE = path.join(ROOT, 'github_watch.json');
 function ghLoadSnap() {
   try { const j = JSON.parse(fs.readFileSync(GH_SNAP_FILE, 'utf8')); return j && typeof j === 'object' ? j : null; }

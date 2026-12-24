@@ -90,7 +90,7 @@ function runVerify() {
   }
 }
 function hostOk(h) {
-  return /(^|\.)(cctv\.com|cctv\.cn|chinanews\.com\.cn|gov\.cn|cea\.gov\.cn|fmprc\.gov\.cn|mfa\.gov\.cn|mod\.gov\.cn|81\.cn)$/.test(h);
+  return /(^|\.)(cctv\.com|cctv\.cn|chinanews\.com\.cn|gov\.cn|cea\.gov\.cn|fmprc\.gov\.cn|mfa\.gov\.cn|mod\.gov\.cn|81\.cn|github\.com)$/.test(h);
 }
 
 (async () => {
