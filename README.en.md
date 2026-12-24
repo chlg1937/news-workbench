@@ -71,6 +71,11 @@ npm run build:news # rebuild news.js
 - Live wires come directly from official sources and are **not human-edited**; always check the original source.
 - Windows launchers and the Edge `--app` mode target Windows; the page and server themselves only need Node.js and run on any OS with `node websearch_server.js`.
 
+## Community
+
+- Questions, ideas and showcases: [GitHub Discussions](https://github.com/chlg1937/news-workbench/discussions) — see the [v1.0.0 release announcement](https://github.com/chlg1937/news-workbench/discussions/1).
+- Bug reports and concrete requests: [Issues](https://github.com/chlg1937/news-workbench/issues).
+
 ## License
 
 [MIT](LICENSE) © 2026 chlg1937. The portable ZIP also bundles a Node.js runtime under its own license (see `runtime/LICENSE-node.txt` inside the archive).
