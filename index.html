@@ -1179,9 +1179,13 @@ h4.cat-open:hover .fcnt{color:#FFC170}
 .ih-stats .stat{font-size:10px;padding:1px 7px;gap:3px}
 .ih-stats .stat b{font-size:10.6px}
 .ih-badge{font-size:9.8px;font-weight:650;color:#FFCF95;background:rgba(255,180,110,.10);border:1px solid rgba(255,180,110,.28);border-radius:999px;padding:1px 7px;white-space:nowrap}
-.ih-all{flex:none;font-family:inherit;font-size:10.4px;font-weight:650;color:#FFD08F;background:none;border:0;border-left:1px solid rgba(150,195,225,.24);padding:0 0 0 8px;margin-left:2px;cursor:pointer;white-space:nowrap;line-height:1.5}
-.ih-all:hover{color:#FFF0D8;text-shadow:0 0 10px rgba(255,193,112,.45)}
-.ih-all:focus-visible{outline:2px solid #FFC170;outline-offset:2px;border-radius:4px}
+.ih-ttbtn{display:flex;align-items:center;gap:7px;flex:none;min-width:0;background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;border-radius:6px;text-align:left}
+.ih-ttbtn:hover .ih-tt{filter:brightness(1.18);text-shadow:0 0 10px rgba(255,193,112,.45)}
+.ih-ttbtn:hover .ind-ico{box-shadow:0 0 0 1px rgba(255,193,112,.45),0 0 12px rgba(255,193,112,.22)}
+.ih-ttbtn:focus-visible{outline:2px solid #FFC170;outline-offset:2px}
+.ih-all{flex:none;font-family:inherit;font-size:10.4px;font-weight:650;color:#FFD08F;background:rgba(255,193,112,.08);border:1px solid rgba(255,193,112,.30);border-left:1px solid rgba(255,193,112,.30);border-radius:999px;padding:1px 8px;margin-left:2px;cursor:pointer;white-space:nowrap;line-height:1.5}
+.ih-all:hover{color:#FFF0D8;background:rgba(255,193,112,.16);text-shadow:0 0 10px rgba(255,193,112,.45)}
+.ih-all:focus-visible{outline:2px solid #FFC170;outline-offset:2px;border-radius:999px}
 .ih-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:5px;flex:none}
 .ih-chips .ind-chip{font-size:10.6px;padding:2px 8px;gap:4px}
 .ih-chips .ind-chip em{font-size:9.4px}
@@ -3046,8 +3050,10 @@ window.DATA.TRACKS = [
     // 板块大弹窗入口（与其他四栏的 h4.cat-open 同源：openCategory → 左侧全部目录 + 右侧全文联动）；条数与目录同取 K
     var catN = (K['industry'] || []).filter(function (k) { return A[k]; }).length;
     return '<div class="ind-home">' +
-      '<div class="ih-top"><span class="ind-ico" aria-hidden="true">' + IND_ICON + '</span>' +
-        '<span class="ih-tt">工业领域<em>INDUSTRY WATCH</em></span>' +
+      '<div class="ih-top"><button type="button" class="ih-ttbtn cat-open" data-cat="industry" title="点击打开工业领域大弹窗：左侧全部 ' + catN + ' 条目录，右侧联动全文">' +
+          '<span class="ind-ico" aria-hidden="true">' + IND_ICON + '</span>' +
+          '<span class="ih-tt">工业领域<em>INDUSTRY WATCH</em></span>' +
+        '</button>' +
         '<span class="ih-stats">' + indStatsHTML(p) + '</span>' +
         '<span class="ih-badge">' + esc(indBadgeOf(p)) + '</span>' +
         (catN ? '<button type="button" class="ih-all cat-open" data-cat="industry" title="打开板块大弹窗：左侧全部 ' + catN + ' 条目录，右侧联动全文">全部 ' + catN + ' 条 ›</button>' : '') +

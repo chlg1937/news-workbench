@@ -345,6 +345,16 @@ function getJSON(url) {
     const indCatClosed = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),cat:d.classList.contains("catalog-mode")}})()');
     chk('工业领域板块大弹窗 · Esc 关闭后恢复普通详情态', !indCatClosed.on && !indCatClosed.cat);
 
+    // 首页工业栏的标题按钮（工业领域 INDUSTRY WATCH）也能打开同一个板块大弹窗
+    const indTitleOpen = await evalJS('(function(){var b=document.querySelector(".nwcol[data-cat=industry] .ih-ttbtn");if(!b)return null;b.click();var d=document.getElementById("dlg");return {found:true,on:d.classList.contains("on"),cat:d.classList.contains("catalog-mode"),items:document.querySelectorAll("#dlgCatalog .cat-i").length}})()');
+    await sleep(350);
+    const indTitleDlg = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),cat:d.classList.contains("catalog-mode"),items:document.querySelectorAll("#dlgCatalog .cat-i").length,hd:((document.querySelector("#dlgCatalog .cat-hd")||{}).textContent||"")}})()');
+    chk('工业领域首页栏 · 标题按钮「工业领域 INDUSTRY WATCH」→ 同样打开板块大弹窗（左目录 90 条 + 右全文）', !!indTitleOpen && indTitleOpen.found && indTitleDlg.on && indTitleDlg.cat && indTitleDlg.items === indCatBtn.n && /工业领域/.test(indTitleDlg.hd), indTitleOpen && ('目录 ' + indTitleDlg.items));
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(450);
+    const indTitleClosed = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on")}})()');
+    chk('工业领域标题入口 · Esc 关闭板块大弹窗', !indTitleClosed.on);
+
     // 首页芯片筛选：能源装备
     await evalJS('(function(){var b=[].slice.call(document.querySelectorAll(".nwcol[data-cat=industry] .ind-chip")).filter(function(x){return x.getAttribute("data-sub")==="能源装备"})[0];b.click();return 1})()');
     await sleep(350);
