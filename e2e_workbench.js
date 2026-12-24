@@ -330,28 +330,90 @@ function getJSON(url) {
     }
     await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
     await sleep(500);
-    const eqIn = await evalJS('(function(){var e=document.querySelector(".nwcol[data-cat=industry] .eqhd");if(!e)return null;e.click();return e.textContent.trim()})()');
+    // 6b. 工业领域（2026-12-24 整合《工业领域实验版》）：首页紧凑栏 + 弹窗完整视图（替换原工业领域栏与装备专题入口）
+    const indHome = await evalJS('(function(){var col=document.querySelector(".nwcol[data-cat=industry]");if(!col)return null;var g=col.querySelector(".ih-grid");var cards=col.querySelectorAll(".ind-card");return {home:!!col.querySelector(".ind-home"),chips:col.querySelectorAll(".ind-chip").length,cards:cards.length,stats:(col.querySelector(".ih-stats")||{}).textContent||"",status:(col.querySelector(".ih-status")||{}).textContent||"",eq:!!col.querySelector(".eqhd"),gridScroll:g?g.scrollHeight:0,gridClient:g?g.clientHeight:0}})()');
+    chk('工业领域首页栏：实验版紧凑界面（头 + 子类芯片 + 状态行 + 三列卡），旧装备专题入口已移除', !!indHome && indHome.home && indHome.chips === 9 && indHome.cards === 8 && !indHome.eq, indHome && ('芯片 ' + indHome.chips + ' / 卡 ' + indHome.cards + ' 张'));
+    chk('工业领域首页栏：研判稿 60 / 高风险 4 / 关注 25 / 稳定 31；卡片区内部滚动', !!indHome && /研判稿\s*60/.test(indHome.stats) && /高风险\s*4/.test(indHome.stats) && /关注\s*25/.test(indHome.stats) && /稳定\s*31/.test(indHome.stats) && indHome.gridScroll > indHome.gridClient, indHome && (indHome.stats.replace(/\s+/g, ' ').trim() + ' / 滚 ' + indHome.gridScroll + '>' + indHome.gridClient));
+
+    // 首页芯片筛选：能源装备
+    await evalJS('(function(){var b=[].slice.call(document.querySelectorAll(".nwcol[data-cat=industry] .ind-chip")).filter(function(x){return x.getAttribute("data-sub")==="能源装备"})[0];b.click();return 1})()');
+    await sleep(350);
+    const indSub = await evalJS('(function(){var col=document.querySelector(".nwcol[data-cat=industry]");var cards=[].slice.call(col.querySelectorAll(".ind-card"));var on=col.querySelector(".ind-chip.on");return {n:cards.length,allEnergy:cards.length>0&&cards.every(function(c){return /能源装备/.test((c.querySelector(".isub")||{}).textContent||"")}),on:on?on.getAttribute("data-sub"):""}})()');
+    chk('工业领域首页栏 · 子类芯片筛选：能源装备只留本子类（12 条）且有选中态', indSub.n === 12 && indSub.allEnergy && indSub.on === '能源装备', indSub.n + ' 条 / on=' + indSub.on);
+    await evalJS('(function(){var b=[].slice.call(document.querySelectorAll(".nwcol[data-cat=industry] .ind-chip")).filter(function(x){return x.getAttribute("data-sub")===""})[0];b.click();return 1})()');
+    await sleep(300);
+
+    // 首页含自动入包开关
+    await evalJS('(function(){var c=document.querySelector(".nwcol[data-cat=industry] [data-ind-auto]");c.click();return 1})()');
+    await sleep(400);
+    const indAutoH = await evalJS('(function(){var col=document.querySelector(".nwcol[data-cat=industry]");var cards=[].slice.call(col.querySelectorAll(".ind-card"));var auto=cards.filter(function(c){return c.classList.contains("is-auto")});return {cards:cards.length,auto:auto.length,chips:col.querySelectorAll(".ind-chip").length,stats:(col.querySelector(".ih-stats")||{}).textContent||"",autoTxt:auto[0]?((auto[0].querySelector(".iyj")||{}).textContent||""):""}})()');
+    chk('工业领域首页栏 · 含自动入包开关：并入 31 条自动入包（研判稿 60 → 全部条目 91、芯片增「自动入包」）', indAutoH.cards === 9 && indAutoH.auto === 1 && indAutoH.chips === 10 && /全部条目\s*91/.test(indAutoH.stats) && /未作研判/.test(indAutoH.autoTxt), indAutoH.cards + ' 卡 / 自动 ' + indAutoH.auto + ' / 芯片 ' + indAutoH.chips);
+    await evalJS('(function(){var c=document.querySelector(".nwcol[data-cat=industry] [data-ind-auto]");c.click();return 1})()');
+    await sleep(400);
+
+    // 展开全部 → 弹窗完整视图
+    await evalJS('(function(){var b=document.querySelector(".nwcol[data-cat=industry] [data-ind-open]");b.click();return 1})()');
+    await sleep(600);
+    const indDlg = await evalJS('(function(){var d=document.getElementById("viewDlg");var ind=document.getElementById("vdInd");var vg=document.getElementById("vdGrid");var g=document.getElementById("indGrid");var cards=g?[].slice.call(g.querySelectorAll(".ind-card")):[];return {on:d.classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||"",badge:(document.getElementById("vdBadge")||{}).textContent||"",cnt:(document.getElementById("vdCnt")||{}).textContent||"",indShown:getComputedStyle(ind).display,gridShown:vg?getComputedStyle(vg).display:"",searchShown:getComputedStyle(document.getElementById("vdSearch")).display,cards:cards.length,chips:document.querySelectorAll("#indChips .ind-chip").length,status:(document.getElementById("indStatus")||{}).textContent||"",chipOn:!!document.querySelector(".tb-chips a.on#chipIndustry"),mainTf:document.getElementById("nwGrid").classList.contains("tfmode"),mainCols:document.querySelectorAll("#nwGrid .nwcol[data-cat]:not([data-cat=focus])").length,gridW:Math.round(g.getBoundingClientRect().width),cols:g?getComputedStyle(g).gridTemplateColumns.split(" ").length:0,indScroll:ind.scrollHeight,indClient:ind.clientHeight}})()');
+    chk('工业领域弹窗：#vdInd 打开、#vdGrid/#vdSearch 隐藏、标题/徽标/计数在位，主区域保持五板块', indDlg.on && indDlg.title === '工业领域' && indDlg.badge === 'INDUSTRY' && indDlg.indShown !== 'none' && indDlg.gridShown === 'none' && indDlg.searchShown === 'none' && indDlg.chipOn && !indDlg.mainTf && indDlg.mainCols === 5, 'title=' + indDlg.title + ' / 主区 ' + indDlg.mainCols + ' 栏');
+    chk('工业领域弹窗：展开全部 60 条（3 列卡片网格 + 内容可滚动 + 子类芯片 9 枚）', indDlg.cards === 60 && indDlg.chips === 9 && indDlg.cols === 3 && indDlg.gridW >= 900 && indDlg.indScroll > indDlg.indClient, indDlg.cards + ' 卡 / ' + indDlg.cols + ' 列 / 宽 ' + indDlg.gridW + ' / 滚 ' + indDlg.indScroll + '>' + indDlg.indClient);
+
+    // 弹窗内芯片筛选：碳排放（8 条）
+    await evalJS('(function(){var b=[].slice.call(document.querySelectorAll("#indChips .ind-chip")).filter(function(x){return x.getAttribute("data-sub")==="碳排放"})[0];b.click();return 1})()');
+    await sleep(400);
+    const indDlgSub = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));return {n:cards.length,allCarbon:cards.length>0&&cards.every(function(c){return /碳排放/.test((c.querySelector(".isub")||{}).textContent||"")}),status:(document.getElementById("indStatus")||{}).textContent||"",expandShown:getComputedStyle(document.getElementById("indExpand")).display!=="none"}})()');
+    chk('工业领域弹窗 · 子类芯片筛选：碳排放 8 条且状态行写明子类，「展开全部」隐藏', indDlgSub.n === 8 && indDlgSub.allCarbon && /子类「碳排放」/.test(indDlgSub.status) && !indDlgSub.expandShown, indDlgSub.n + ' 条');
+    await evalJS('(function(){var b=[].slice.call(document.querySelectorAll("#indChips .ind-chip")).filter(function(x){return x.getAttribute("data-sub")===""})[0];b.click();return 1})()');
+    await sleep(400);
+    const indCover = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var ex=document.getElementById("indExpand");return {n:cards.length,exTxt:(ex.textContent||"").trim(),subs:cards.map(function(c){return ((c.querySelector(".isub")||{}).textContent||"").replace(/†/g,"").trim()})}})()');
+    chk('工业领域弹窗：点「全部」回封面态（每类最新 1 条 = 8 类），按钮显示「展开全部 60 条」', indCover.n === 8 && /展开全部\s*60\s*条/.test(indCover.exTxt) && new Set(indCover.subs).size === 8, indCover.n + ' 类 / ' + indCover.exTxt);
+
+    // 展开/收起
+    await evalJS('(function(){document.getElementById("indExpand").click();return 1})()');
+    await sleep(400);
+    const indExpand = await evalJS('(function(){var cards=document.querySelectorAll("#indGrid .ind-card").length;var ex=(document.getElementById("indExpand")||{}).textContent||"";return {n:cards,ex:ex.trim()}})()');
+    chk('工业领域弹窗 · 展开/收起：展开后 60 条，按钮变「收起，仅看各类最新」', indExpand.n === 60 && /收起/.test(indExpand.ex), indExpand.n + ' 条 / ' + indExpand.ex);
+
+    // 弹窗内含自动入包开关
+    await evalJS('(function(){var c=document.getElementById("indAuto");c.click();return 1})()');
     await sleep(500);
-    const topic = await evalJS('(function(){var d=document.getElementById("viewDlg");var g=document.getElementById("vdGrid");var ai=g.querySelector(".tfcol.innov"),ae=g.querySelector(".tfcol.energy");if(!ai||!ae)return null;return {vdOn:d.classList.contains("on"),vdTitle:(document.getElementById("vdTitle")||{}).textContent||"",mainTf:document.getElementById("nwGrid").classList.contains("tfmode"),chipOn:!!document.querySelector(".tb-chips a.on#chipIndustry"),ni:ai.querySelectorAll(".ni").length,ne:ae.querySelectorAll(".ni").length,wi:Math.round(ai.getBoundingClientRect().width),we:Math.round(ae.getBoundingClientRect().width)}})()');
-    chk('装备专题已并入工业领域：工业栏内有入口且可点开大弹窗（主区域保持五板块）', !!eqIn && /装备专题/.test(eqIn) && topic && topic.vdOn && topic.vdTitle === '装备专题' && !topic.mainTf && topic.chipOn, eqIn ? eqIn.slice(0, 30) : 'no entry');
-    chk('装备专题视图：两列通栏（tfMode）', topic && topic.wi >= 300 && topic.we >= 300);
-    chk('装备专题 · 国内重大创新列有条目（≥7）', topic && topic.ni >= 7, topic && topic.ni + ' 条');
-    chk('装备专题 · 能源装备列有条目（≥8）', topic && topic.ne >= 8, topic && topic.ne + ' 条');
-    chk('装备专题 · 两列各占半幅', topic && topic.wi >= 300 && topic.we >= 300, topic && (topic.wi + ' / ' + topic.we));
-    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="核电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
-    await sleep(350);
-    const topicQ = await evalJS('(function(){var ae=document.querySelector("#vdGrid .tfcol.energy");if(!ae)return -1;return ae.querySelectorAll(".ni").length})()');
-    chk('装备专题 · 视图内搜索过滤生效', topicQ >= 1 && topicQ < topic.ne, topicQ + ' 条');
-    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="恢复供电";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
-    await sleep(350);
-    const topicQuake = await evalJS('(function(){return document.querySelectorAll(\'#vdGrid .ni[data-k="u1216z"]\').length})()');
-    chk('装备专题 · 会宁震区供电稿不再混入（u1216z 卡片 0 张）', topicQuake === 0, topicQuake + ' 张');
-    await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
-    await sleep(350);
-    // 关闭视图大弹窗（×），回主区域
+    const indAutoD = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var auto=cards.filter(function(c){return c.classList.contains("is-auto")});return {n:cards.length,auto:auto.length,chips:document.querySelectorAll("#indChips .ind-chip").length,stats:(document.getElementById("indStats")||{}).textContent||"",cnt:(document.getElementById("vdCnt")||{}).textContent||"",autoNote:auto[0]?((auto[0].querySelector(".iyj")||{}).textContent||""):""}})()');
+    chk('工业领域弹窗 · 含自动入包：91 条（60 人工 + 31 自动，虚线卡标「未作研判」），芯片增「自动入包」', indAutoD.n === 91 && indAutoD.auto === 31 && indAutoD.chips === 10 && /全部条目\s*91/.test(indAutoD.stats) && /自动入包\s*31/.test(indAutoD.cnt) && /未作研判/.test(indAutoD.autoNote), indAutoD.n + ' 条 / 自动 ' + indAutoD.auto);
+
+    // 本板块搜索
+    await evalJS('(function(){var i=document.getElementById("indQ");i.focus();i.value="储能";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
+    await sleep(450);
+    const indQ = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var marks=document.querySelectorAll("#indGrid mark").length;var i=document.getElementById("indQ");return {n:cards.length,marks:marks,val:i.value,focus:document.activeElement===i,status:(document.getElementById("indStatus")||{}).textContent||"",clr:getComputedStyle(document.getElementById("qClr")).display!=="none"}})()');
+    chk('工业领域弹窗 · 本板块搜索：输入即过滤并高亮命中词、输入焦点不丢、清空键出现', indQ.n >= 1 && indQ.n < 91 && indQ.marks >= 1 && indQ.val === '储能' && indQ.focus && /关键词「储能」/.test(indQ.status) && indQ.clr, indQ.n + ' 条 / 高亮 ' + indQ.marks + ' 处');
+    await evalJS('(function(){document.getElementById("qClr").click();return 1})()');
+    await sleep(450);
+    const indClr = await evalJS('(function(){return {n:document.querySelectorAll("#indGrid .ind-card").length,val:(document.getElementById("indQ")||{}).value||""}})()');
+    chk('工业领域弹窗 · 清空搜索后恢复全部 91 条', indClr.n === 91 && indClr.val === '', indClr.n + ' 条');
+    await evalJS('(function(){var c=document.getElementById("indAuto");c.click();return 1})()');
+    await sleep(450);
+
+    // 卡片 → 工作台统一详情弹窗
+    const indCard = await evalJS('(function(){var c=document.querySelector("#indGrid .ind-card");var t=(c.querySelector("h4")||{}).textContent||"";c.click();return {k:c.getAttribute("data-k"),t:t}})()');
+    await sleep(600);
+    const indDetail = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),title:(document.getElementById("dlgTitle")||{}).textContent||"",cat:(document.getElementById("dlgCat")||{}).textContent||"",secs:document.querySelectorAll("#dlgSecs .dlg-sec").length}})()');
+    chk('工业领域卡片 → 工作台统一详情弹窗（标题一致 / 分类为工业领域 / 研判段落在位）', !!indCard && indDetail.on && indDetail.title === indCard.t && /工业领域/.test(indDetail.cat) && indDetail.secs >= 1, indDetail.title.slice(0, 20) + ' / ' + indDetail.cat);
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(450);
+    const afterDlg = await evalJS('(function(){return {dlg:document.getElementById("dlg").classList.contains("on"),vd:document.getElementById("viewDlg").classList.contains("on")}})()');
+    chk('Esc 只关详情弹窗，工业领域弹窗仍打开', !afterDlg.dlg && afterDlg.vd, 'dlg=' + afterDlg.dlg + ' vd=' + afterDlg.vd);
     await evalJS('(function(){document.getElementById("vdX").click();return 1})()');
-    await sleep(350);
-    chk('装备专题弹窗关闭后主区域保持五板块', await evalJS('(function(){return !document.getElementById("viewDlg").classList.contains("on") && !document.getElementById("nwGrid").classList.contains("tfmode") && document.querySelectorAll("#nwGrid .nwcol[data-cat]:not([data-cat=focus])").length===5})()'));
+    await sleep(450);
+    const indBack = await evalJS('(function(){var col=document.querySelector(".nwcol[data-cat=industry]");return {vd:document.getElementById("viewDlg").classList.contains("on"),cards:col?col.querySelectorAll(".ind-card").length:0,chips:col?col.querySelectorAll(".ind-chip").length:0,cols:document.querySelectorAll("#nwGrid .nwcol[data-cat]:not([data-cat=focus])").length}})()');
+    chk('关闭工业领域弹窗后回五板块，首页工业栏仍为紧凑封面态（8 卡 / 9 芯片）', !indBack.vd && indBack.cards === 8 && indBack.chips === 9 && indBack.cols === 5, indBack.cards + ' 卡 / 芯片 ' + indBack.chips + ' / 主区 ' + indBack.cols);
+
+    // 顶栏「工业领域」芯片直接开/关弹窗
+    await evalJS('(function(){document.getElementById("chipIndustry").click();return 1})()');
+    await sleep(500);
+    const indChipOpen = await evalJS('(function(){var d=document.getElementById("viewDlg");return {on:d.classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||"",ind:getComputedStyle(document.getElementById("vdInd")).display!=="none",chipOn:!!document.querySelector(".tb-chips a.on#chipIndustry"),cards:document.querySelectorAll("#indGrid .ind-card").length}})()');
+    chk('顶栏「工业领域」芯片直接打开弹窗（封面态 8 卡，#vdInd 可见）', indChipOpen.on && indChipOpen.title === '工业领域' && indChipOpen.ind && indChipOpen.chipOn && indChipOpen.cards === 8, indChipOpen.cards + ' 卡');
+    await evalJS('(function(){document.getElementById("chipIndustry").click();return 1})()');
+    await sleep(400);
+    chk('再点「工业领域」芯片关闭弹窗且恢复芯片态', await evalJS('(function(){return !document.getElementById("viewDlg").classList.contains("on") && getComputedStyle(document.getElementById("vdInd")).display === "none" && !document.querySelector(".tb-chips a.on#chipIndustry")})()'));
 
     // 7. 清空搜索回到总览 → 聚焦追踪栏 12 张卡 + 点栏头打开追踪台
     await evalJS('(function(){var i=document.getElementById("nwSearch");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
