@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球新闻情报工作台 1.0 — 本地优先的开源新闻情报工作台</title>
+<meta name="description" content="聚合 10 个官方新闻源与 2 个 GitHub 社区源，按四条主线把每日新闻整理成可研判、可追踪、可收录的本地工作台。开源 MIT，零第三方依赖，Windows 免安装便携包即开即用。">
+<meta name="theme-color" content="#06101a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="全球新闻情报工作台 1.0">
+<meta property="og:description" content="本地运行、零第三方依赖的开源国际新闻情报工作台。10 官方源 + 2 社区源，热点地图、每日简报、研究视图、我的收录。">
+<meta property="og:url" content="https://chlg1937.github.io/news-workbench/">
+<meta property="og:image" content="https://chlg1937.github.io/news-workbench/screenshot.jpg">
+<link rel="icon" href="workbench.ico">
+<style>
+  :root{
+    --bg:#06101a; --panel:rgba(13,28,42,.72); --panel-solid:#0c1a28;
+    --line:rgba(144,186,208,.16); --line-strong:rgba(144,186,208,.28);
+    --text:#e9f0f5; --muted:#9db0bf; --faint:#6f8596;
+    --gold:#e9b45f; --teal:#62d6c4; --blue:#6db3ff;
+    --radius:18px; --max:1160px;
+    --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono","Cascadia Code",Consolas,Menlo,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:var(--font); color:var(--text); line-height:1.7;
+    background:
+      radial-gradient(1100px 620px at 88% -8%, rgba(98,214,196,.12), transparent 62%),
+      radial-gradient(900px 520px at -8% 8%, rgba(233,180,95,.09), transparent 60%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(145,185,205,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(145,185,205,.035) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image:linear-gradient(to bottom, rgba(0,0,0,.8), transparent 72%);
+  }
+  a{color:inherit}
+  img{max-width:100%; display:block}
+  code, pre{font-family:var(--mono)}
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 28px}
+  .skip{position:absolute; left:-999px; top:0; background:var(--gold); color:#111; padding:10px 16px; z-index:100; border-radius:0 0 10px 0}
+  .skip:focus{left:0}
+  :focus-visible{outline:2px solid var(--teal); outline-offset:3px; border-radius:6px}
+
+  /* Header */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(6,16,26,.74); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(144,186,208,.12);
+  }
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:20px; height:68px}
+  .brand{display:flex; align-items:center; gap:11px; text-decoration:none; font-weight:700; letter-spacing:.01em}
+  .brand svg{width:30px; height:30px; flex:none}
+  .brand small{display:block; font-weight:500; color:var(--faint); font-size:11px; letter-spacing:.14em; line-height:1.2; text-transform:uppercase}
+  .links{display:flex; align-items:center; gap:26px; font-size:14.5px}
+  .links a{color:var(--muted); text-decoration:none; transition:color .18s}
+  .links a:hover{color:var(--text)}
+  .links a.ghost-btn{color:var(--text); border:1px solid var(--line-strong); padding:7px 15px; border-radius:999px}
+  .links a.ghost-btn:hover{border-color:var(--teal); color:var(--teal)}
+
+  /* Hero */
+  .hero{display:grid; grid-template-columns:1.1fr .9fr; gap:44px; align-items:center; padding:76px 0 44px}
+  .eyebrow{display:inline-flex; align-items:center; gap:9px; margin:0 0 22px; font-size:12.5px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--teal)}
+  .eyebrow::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--teal); outline:4px solid rgba(98,214,196,.14)}
+  h1{font-size:clamp(2.4rem,4.4vw,3.55rem); line-height:1.16; letter-spacing:-.02em; margin:0 0 24px; font-weight:800}
+  h1 em{font-style:normal; color:var(--gold); background:linear-gradient(180deg,transparent 68%,rgba(233,180,95,.24) 68%)}
+  .lead{font-size:17px; color:var(--muted); max-width:33em; margin:0 0 30px}
+  .lead strong{color:var(--text); font-weight:600}
+  .actions{display:flex; flex-wrap:wrap; gap:12px; margin:0 0 22px}
+  .btn{display:inline-flex; align-items:center; gap:9px; text-decoration:none; font-weight:600; font-size:15px; padding:13px 22px; border-radius:12px; transition:transform .18s, border-color .18s, background .18s; border:1px solid transparent}
+  .btn.primary{background:linear-gradient(135deg,#f0be6c,#d99a3e); color:#1b1205; box-shadow:0 10px 24px -16px rgba(0,0,0,.8)}
+  .btn.primary small{font-weight:500; opacity:.7; font-size:12px}
+  .btn.primary:hover{transform:translateY(-2px)}
+  .btn.ghost{border-color:var(--line-strong); color:var(--text); background:rgba(255,255,255,.02)}
+  .btn.ghost:hover{border-color:var(--teal); color:var(--teal); transform:translateY(-2px)}
+  .ticks{list-style:none; display:flex; flex-wrap:wrap; gap:8px 22px; padding:0; margin:0; font-size:13.5px; color:var(--subtle,var(--faint))}
+  .ticks li{display:flex; align-items:center; gap:7px; color:var(--muted)}
+  .ticks li::before{content:""; width:5px; height:5px; border-radius:50%; background:var(--gold); flex:none}
+
+  .shot{position:relative; margin:0}
+  .shot-frame{position:relative; z-index:1; border:1px solid var(--line-strong); border-radius:14px; overflow:hidden; background:#08131f; box-shadow:0 30px 80px -30px rgba(0,0,0,.85)}
+  .shot-bar{display:flex; align-items:center; gap:7px; padding:10px 14px; background:rgba(9,20,32,.9); border-bottom:1px solid var(--line)}
+  .shot-bar i{width:9px; height:9px; border-radius:50%; background:#314656; display:block}
+  .shot-bar i:nth-child(1){background:#e9b45f}
+  .shot-bar i:nth-child(2){background:#62d6c4}
+  .shot-bar i:nth-child(3){background:#6db3ff}
+  .shot-bar span{margin-left:8px; font-family:var(--mono); font-size:11px; color:var(--faint); letter-spacing:.04em}
+  .shot-frame img{width:100%; height:auto; aspect-ratio:1440/1125; object-fit:cover}
+  .shot figcaption{margin-top:12px; font-size:12.5px; color:var(--faint); text-align:right}
+  .shot figcaption b{color:var(--muted); font-weight:500}
+
+  /* Stats */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); overflow:hidden; margin:14px 0 0; padding:0; list-style:none}
+  .stats li{padding:24px 26px; border-right:1px solid var(--line)}
+  .stats li:last-child{border-right:0}
+  .stats b{display:block; font-family:var(--mono); font-size:30px; font-weight:600; color:var(--text); line-height:1.15; letter-spacing:-.02em}
+  .stats b small{font-size:14px; color:var(--gold); margin-left:2px; font-weight:500}
+  .stats span{display:block; margin-top:5px; font-size:13px; color:var(--faint)}
+
+  /* Sections */
+  section{padding:84px 0 0}
+  .sec-head{max-width:640px; margin-bottom:40px}
+  .sec-head h2{font-size:clamp(1.8rem,3.2vw,2.6rem); line-height:1.2; letter-spacing:-.015em; margin:0 0 12px; font-weight:800}
+  .sec-head p{margin:0; color:var(--muted); font-size:15.5px}
+  .sec-head .eyebrow{margin-bottom:16px}
+
+  .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  .card{padding:26px 24px 24px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); transition:border-color .2s, transform .2s, background .2s}
+  .card:hover{border-color:var(--line-strong); transform:translateY(-3px); background:rgba(15,33,49,.85)}
+  .card .num{font-family:var(--mono); font-size:12px; color:var(--gold); letter-spacing:.12em}
+  .card h3{font-size:17.5px; margin:14px 0 8px; letter-spacing:-.005em}
+  .card p{margin:0; color:var(--muted); font-size:14px; line-height:1.72}
+
+  /* Download */
+  .download-card{display:grid; grid-template-columns:1.08fr .92fr; gap:38px; align-items:center; border:1px solid var(--line-strong); border-radius:22px; padding:44px 44px 42px; background:
+    radial-gradient(600px 320px at 0% 0%, rgba(233,180,95,.10), transparent 62%),
+    radial-gradient(520px 300px at 100% 100%, rgba(98,214,196,.10), transparent 60%),
+    rgba(12,26,40,.86)}
+  .download-card h2{font-size:clamp(1.7rem,3vw,2.35rem); margin:0 0 14px; line-height:1.22; letter-spacing:-.015em}
+  .download-card p{color:var(--muted); margin:0 0 24px; font-size:15px}
+  .download-card p code, .notes code{font-size:.9em; background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:6px; padding:1px 6px; color:var(--text)}
+  .terminal{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:rgba(4,11,18,.82)}
+  .term-head{padding:10px 16px; border-bottom:1px solid var(--line); font-size:12px; color:var(--faint); font-family:var(--mono); letter-spacing:.04em}
+  .terminal pre{margin:0; padding:18px 18px 20px; overflow-x:auto; font-size:12.8px; line-height:1.8; color:#c7d6e1}
+  .terminal .c{color:#7f96a7}
+  .terminal .p{color:var(--teal)}
+  .dl-meta{display:flex; flex-wrap:wrap; gap:8px 18px; margin:18px 0 0; font-size:12px; color:var(--faint); font-family:var(--mono)}
+
+  .notes{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:22px}
+  .note{padding:20px 22px; border:1px solid var(--line); border-radius:14px; background:rgba(10,22,35,.55)}
+  .note h4{margin:0 0 6px; font-size:13.5px; color:var(--text); font-weight:600}
+  .note p{margin:0; font-size:12.5px; color:var(--faint); line-height:1.7}
+
+  footer{margin-top:78px; border-top:1px solid var(--line); padding:30px 0 42px; color:var(--faint); font-size:13px}
+  .foot{display:flex; flex-wrap:wrap; justify-content:space-between; gap:14px; align-items:center}
+  .foot a{color:var(--muted); text-decoration:none; margin-left:18px}
+  .foot a:hover{color:var(--teal)}
+
+  @media (max-width:940px){
+    .hero{grid-template-columns:1fr; gap:40px; padding-top:52px}
+    .lead{max-width:46em}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .download-card{grid-template-columns:1fr; padding:32px 26px}
+    .notes{grid-template-columns:1fr}
+    .shot{max-width:720px}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px}
+    .links a:not(.ghost-btn){display:none}
+    .links{gap:14px}
+    .brand small{display:none}
+    h1{font-size:2.1rem}
+    .hero{padding-top:40px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stats li:nth-child(2){border-right:0}
+    .stats li:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .cards{grid-template-columns:1fr}
+    section{padding-top:60px}
+    .download-card{padding:26px 20px}
+    .btn{padding:12px 17px; font-size:14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none!important; animation:none!important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#" aria-label="全球新闻情报工作台 1.0 首页">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="8" stroke="#e9b45f" stroke-width="1.6"/>
+        <circle cx="16" cy="16" r="7.4" stroke="#62d6c4" stroke-width="1.4" opacity=".85"/>
+        <circle cx="16" cy="16" r="2.7" fill="#e9b45f"/>
+        <path d="M16 4.8v4.2M16 23v4.2M4.8 16H9M23 16h4.2" stroke="#62d6c4" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span>全球新闻情报工作台 <small>Global News Intelligence Workbench</small></span>
+    </a>
+    <nav class="links" aria-label="主导航">
+      <a href="#features">功能</a>
+      <a href="#download">下载</a>
+      <a href="https://github.com/chlg1937/news-workbench/releases" target="_blank" rel="noopener">Releases</a>
+      <a class="ghost-btn" href="https://github.com/chlg1937/news-workbench" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" aria-labelledby="hero-title" style="padding-top:76px">
+      <div class="hero-copy">
+        <p class="eyebrow">Open Source · MIT · Local-first</p>
+        <h1 id="hero-title">把全球新闻，<br><em>收进一个</em>本地工作台。</h1>
+        <p class="lead">聚合 <strong>10 个官方新闻源</strong>与 <strong>2 个 GitHub 社区源</strong>，按科技竞争、能源碳议程、贸易供应链、地缘安全四条主线，把每日情报整理成可研判、可追踪、可收录的工作台。无需服务器，无需账号，数据只留在你的电脑里。</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip">下载 Windows 便携包 <small>34.6 MB</small></a>
+          <a class="btn ghost" href="https://github.com/chlg1937/news-workbench" target="_blank" rel="noopener">查看源码</a>
+        </div>
+        <ul class="ticks">
+          <li>免安装 Node.js</li>
+          <li>解压即用</li>
+          <li>零第三方依赖</li>
+          <li>数据只在本机</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <div class="shot-frame">
+          <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8756 — 工作台总览</span></div>
+          <img src="screenshot.jpg" width="1440" height="1125" alt="全球新闻情报工作台总览界面：今日全球态势、热点地图、实时快讯与国内国际新闻板块">
+        </div>
+        <figcaption><b>工作台总览</b> · 实际界面截图</figcaption>
+      </figure>
+    </section>
+
+    <ul class="stats" aria-label="项目数据">
+      <li><b>10<small>+</small></b><span>官方新闻源</span></li>
+      <li><b>2</b><span>GitHub 社区源</span></li>
+      <li><b>4</b><span>监测主线 · 5 大板块</span></li>
+      <li><b>252</b><span>静态校验 + 92 项端到端回归</span></li>
+    </ul>
+
+    <section id="features" aria-labelledby="features-title">
+      <div class="sec-head">
+        <p class="eyebrow">What's inside</p>
+        <h2 id="features-title">不是又一个新闻列表，<br>是一张能读懂的情报桌面。</h2>
+        <p>从抓取、筛选到研判视图，全部围绕「今天发生了什么、意味着什么、接下来看什么」来组织。</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <span class="num">01 / 一屏总览</span>
+          <h3>五板块统一紧凑工作台</h3>
+          <p>国内要闻、国际新闻、地缘热点、军事动向、工业领域共用一套紧凑栏与板块大弹窗，筛选芯片、搜索、展开全部都在手边。</p>
+        </article>
+        <article class="card">
+          <span class="num">02 / 热点地图 3.0</span>
+          <h3>14 个热点，一眼看清态势</h3>
+          <p>热点按入库条目自动着色并显示条数，内置大洲大洋注记、主要海运航线与 5 个关键通道，支持滚轮缩放、拖拽平移与聚焦。</p>
+        </article>
+        <article class="card">
+          <span class="num">03 / 简报 &amp; 快讯</span>
+          <h3>每日简报 + 12 个官方源实时快讯</h3>
+          <p>每日简报按四条主线各取高 / 中风险要目，可导出 Markdown；实时快讯直接连接官方源，每 3 分钟自动刷新并显示每个源的状态。</p>
+        </article>
+        <article class="card">
+          <span class="num">04 / 研究视图</span>
+          <h3>传导链、议题脉络与聚焦追踪</h3>
+          <p>每条深度稿带风险等级、信源等级、传导链、议题脉络与关联条目，并写明关联理由；不做无来由的「猜你喜欢」。</p>
+        </article>
+        <article class="card">
+          <span class="num">05 / 本地优先</span>
+          <h3>数据只留在你的电脑</h3>
+          <p>「我的收录」、标记与所有数据都保存在本机目录的 JSON 文件里；服务只监听 127.0.0.1，不注册账号、不上传云端。</p>
+        </article>
+        <article class="card">
+          <span class="num">06 / 零第三方依赖</span>
+          <h3>不用 npm install，双击就能开始</h3>
+          <p>服务只用 Node.js 内置模块；Windows 便携包内置 Node.js 24 运行时，解压双击 <code>工作台.vbs</code> 即可，也可以一条命令从源码启动。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <div class="sec-head">
+        <p class="eyebrow">Download</p>
+        <h2 id="download-title">三十多 MB，装下一张情报桌面。</h2>
+      </div>
+      <div class="download-card">
+        <div>
+          <h2>Windows 免安装便携包 <span style="font-family:var(--mono); font-size:.5em; color:var(--gold); vertical-align:middle">v1.0.0</span></h2>
+          <p>解压到任意目录，双击 <code>工作台.vbs</code>：自动启动本地服务并用 Edge 应用窗口打开。若系统禁用了 VBScript，双击 <code>启动联网检索服务.bat</code> 也可以。支持 64 位 Windows 10/11。</p>
+          <div class="actions" style="margin-bottom:0">
+            <a class="btn primary" href="https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip">下载便携包 <small>34.6 MB</small></a>
+            <a class="btn ghost" href="https://github.com/chlg1937/news-workbench/releases/tag/v1.0.0" target="_blank" rel="noopener">Release 说明</a>
+          </div>
+          <p class="dl-meta"><span>SHA-256: 22c3c373…b86762ec</span><span>·</span><a href="https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip.sha256" style="color:var(--muted)">完整校验值 ↗</a></p>
+        </div>
+        <div class="terminal" aria-label="从源码运行的方法">
+          <div class="term-head">或者，从源码运行（Node.js 20+）</div>
+          <pre><code><span class="c"># 克隆仓库</span>
+git clone https://github.com/chlg1937/news-workbench.git
+cd news-workbench
+
+<span class="c"># 启动本地服务（默认 127.0.0.1:8756）</span>
+<span class="p">node</span> websearch_server.js
+
+<span class="c"># 浏览器打开</span>
+http://127.0.0.1:8756/</code></pre>
+        </div>
+      </div>
+      <div class="notes">
+        <div class="note"><h4>数据口径</h4><p>内置新闻样本仅用于演示界面与回归测试，版权归原发布方所有；实时快讯来自官方源直连，未经人工核编，不构成研判结论或投资建议。</p></div>
+        <div class="note"><h4>开源许可</h4><p>页面、服务与脚本以 MIT 许可开源；便携包内置的 Node.js 运行时遵循其自身许可（见包内 <code>runtime\LICENSE-node.txt</code>）。</p></div>
+        <div class="note"><h4>不上传、不追踪</h4><p>没有统计 SDK、没有账号系统、没有云端存储。联网只用于抓取公开新闻源与 GitHub 公开 API。</p></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© 2026 chlg1937 · 全球新闻情报工作台 1.0 · MIT License</span>
+    <span>
+      <a href="https://github.com/chlg1937/news-workbench" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/chlg1937/news-workbench/issues" target="_blank" rel="noopener">反馈</a>
+      <a href="https://github.com/chlg1937/news-workbench/releases" target="_blank" rel="noopener">Releases</a>
+    </span>
+  </div>
+</footer>
+</body>
+</html>
