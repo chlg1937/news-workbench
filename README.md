@@ -15,7 +15,7 @@
 
 ## 下载
 
-- **Windows 免安装便携包（推荐，不需要装 Node.js）**：[news-workbench-v1.0.0-windows-x64-portable.zip](https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip) — 解压后双击 `工作台.vbs` 即可（内置 Node.js 24 运行时，约几十 MB）。
+- **Windows 免安装便携包（推荐，不需要装 Node.js）**：[news-workbench-v1.1.1-windows-x64-portable.zip](https://github.com/chlg1937/news-workbench/releases/download/v1.1.1/news-workbench-v1.1.1-windows-x64-portable.zip) — 解压后双击 `工作台.vbs` 即可（内置 Node.js 24 运行时，约几十 MB）。
 - **项目主页**：<https://chlg1937.github.io/news-workbench/> ｜ **全部发布**：[Releases](https://github.com/chlg1937/news-workbench/releases/latest)。
 
 ## 功能特性
