@@ -665,6 +665,12 @@ h4.cat-open:hover .fcnt{color:#FFC170}
   background:linear-gradient(150deg,#FCF7EE 0%,#F5EBDA 52%,#EEDFC7 100%);
   border:1px solid rgba(176,126,70,.5);box-shadow:0 40px 110px rgba(64,38,14,.34),inset 0 1px 0 rgba(255,255,255,.9)}
 .dlg.on .dlg-box{transform:translate(-50%,-50%) scale(1);opacity:1}
+.dlg.dlg-stacked .dlg-box{width:min(1400px,calc(100vw - 96px));height:min(800px,calc(100vh - 96px))}
+.dlg-crumb{display:flex;align-items:center;gap:10px;margin:-8px 0 10px;font-size:12px;color:#8A5622}
+.dlg-back{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid rgba(168,106,44,.5);border-radius:3px;
+  background:rgba(255,248,236,.9);color:#7A4A1D;font-size:12px;cursor:pointer;transition:background .18s,border-color .18s}
+.dlg-back:hover{background:rgba(255,224,180,.95);border-color:rgba(168,106,44,.85)}
+.dlg-crumb-txt{opacity:.85;letter-spacing:.4px}
 .dlg-top{flex:none;padding:20px 32px 15px;border-bottom:1px solid rgba(176,126,70,.28);
   background:linear-gradient(100deg,rgba(198,142,72,.13),rgba(198,142,72,.03) 46%,transparent);
   box-shadow:0 10px 30px -22px rgba(166,106,44,.34)}
@@ -2516,6 +2522,7 @@ body.wpanels #nwGrid .nwcol[data-cat="focus"]{padding:6px 12px 7px}
     <div class="dlg-mask"></div>
     <div class="dlg-box">
       <div class="dlg-top">
+        <div class="dlg-crumb" id="dlgCrumb" style="display:none"><button type="button" class="dlg-back" id="dlgBack" title="返回上一级（Esc）">← 返回<span id="dlgBackName">上一级</span></button><span class="dlg-crumb-txt" id="dlgCrumbTxt"></span></div>
         <div class="dlg-h"><span class="dlg-cat mono" id="dlgCat"></span><h2 id="dlgTitle"></h2><button class="dlg-x" id="dlgX">×</button></div>
         <div class="dlg-meta" id="dlgMeta"></div>
       </div>
@@ -5083,11 +5090,26 @@ window.DATA.TRACKS = [
       '</div>';
   }
 
+  var DLG_ORIGIN = null; // 详情弹窗的上一级：视图大弹窗 / 追踪台，供「← 返回」逐级回退
   function openDetail(k, fromCat) {
     var a = A[k];
     if (!a) return;
     if (dlgCloseTimer) { clearTimeout(dlgCloseTimer); dlgCloseTimer = null; }
     var box = document.getElementById('dlg');
+    // 先记录来源层级：视图大弹窗优先，其次是追踪台
+    var fromView = viewDlgOpen() ? ((document.getElementById('vdTitle') || {}).textContent || '板块') : '';
+    var fromTrack = !fromView && box.classList.contains('track-mode') ? curTrack : null;
+    DLG_ORIGIN = fromView ? { mode: 'view', label: fromView } : (fromTrack ? { mode: 'track', id: fromTrack } : null);
+    box.classList.toggle('dlg-stacked', !!fromView);
+    var crumb = document.getElementById('dlgCrumb');
+    if (crumb) {
+      crumb.style.display = DLG_ORIGIN ? '' : 'none';
+      if (DLG_ORIGIN) {
+        var bn = document.getElementById('dlgBackName'), ct = document.getElementById('dlgCrumbTxt');
+        if (bn) bn.textContent = fromView ? '「' + fromView + '」' : '追踪台';
+        if (ct) ct.textContent = (fromView || '追踪台') + ' › 条目详情';
+      }
+    }
     // 从追踪台跳进来时收起追踪工具条，回到普通全文视图
     box.classList.remove('track-mode');
     var tl = document.getElementById('dlgTools'); if (tl) tl.innerHTML = '';
@@ -5148,10 +5170,20 @@ window.DATA.TRACKS = [
     dlgCloseTimer = setTimeout(function () {
       d.classList.remove('catalog-mode'); // 动画结束后再撤目录，避免关闭瞬间跳变
       d.classList.remove('track-mode');
+      d.classList.remove('dlg-stacked');
       var tl = document.getElementById('dlgTools'); if (tl) tl.innerHTML = '';
       curCat = null; curTrack = null;
       dlgCloseTimer = null;
     }, 320);
+  }
+
+  function backFromDetail() {
+    var o = DLG_ORIGIN;
+    closeDetail();
+    DLG_ORIGIN = null;
+    if (o && o.mode === 'track' && o.id) {
+      setTimeout(function () { openTrack(o.id); }, 340); // 等详情淡出结束再重开追踪台，避免关闭定时器清掉 curTrack
+    }
   }
 
   /* ---------- 聚焦追踪：追踪台（左：主题清单 / 中：搜新闻 / 右：锁定 + 档案） ---------- */
@@ -5606,6 +5638,8 @@ window.DATA.TRACKS = [
 
   /* ---------- 交互绑定 ---------- */
   document.addEventListener('click', function (e) {
+    // 详情弹窗：「← 返回上一级」逐级回退（板块大弹窗 / 追踪台）
+    if (e.target.closest('#dlgBack')) { e.preventDefault(); backFromDetail(); return; }
     // 视图大弹窗：点 × 或遮罩关闭
     if (e.target.closest('#vdX') || e.target.closest('.vdlg-mask')) { closeViewDlg(); return; }
     // 聚焦追踪栏：追踪线芯片筛选（同构紧凑卡片，不打开追踪台）
@@ -5782,7 +5816,7 @@ window.DATA.TRACKS = [
       openDetail(el.getAttribute('data-k'), col ? col.getAttribute('data-cat') : null);
       return;
     }
-    if (e.target.closest('.dlg-x') || e.target.classList.contains('dlg-mask')) closeDetail();
+    if (e.target.closest('.dlg-x') || e.target.classList.contains('dlg-mask')) { DLG_ORIGIN = null; closeDetail(); }
     var chip = e.target.closest('.tb-chips a');
     if (chip) {
       e.preventDefault();
@@ -5855,7 +5889,7 @@ window.DATA.TRACKS = [
     if (e.key !== 'Escape') return;
     if (artIsOpen()) return; // 全文阅读层在最上层，由它自己的 Esc 处理
     var dlgEl = document.getElementById('dlg');
-    if (dlgEl && dlgEl.classList.contains('on')) { closeDetail(); return; }
+    if (dlgEl && dlgEl.classList.contains('on')) { DLG_ORIGIN = null; closeDetail(); return; }
     if (viewDlgOpen()) closeViewDlg();
   });
   /* ---------- 联网检索：调用本机服务 websearch_server.js（127.0.0.1:8756） ----------

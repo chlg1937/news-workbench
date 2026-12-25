@@ -269,7 +269,7 @@ chk('联网结果条目可点开全文（data-i + openArticle(WEB_ITEMS[wi])）'
 chk('结果条目保留「原文↗」直达外链且不拦截', /class="web-orig"/.test(s) && /if \(e\.target\.closest\('\.web-orig'\)\) return;/.test(s));
 chk('全文层内可一键收进库（artSave → doCollectWeb）', /id="artSave"/.test(s) && /e\.target\.closest\('#artSave'\)/.test(s) && /doCollectWeb\(ai\);\s*paintArtSave\(\);/.test(s));
 chk('全文层样式在位（.art-mask / .art-box / .art-p / .art-fail）', /\.art-mask\{/.test(s) && /\.art-box\{/.test(s) && /\.art-p\{/.test(s) && /\.art-fail\{/.test(s));
-chk('Esc 优先关全文层，不连带关检索面板；详情 / 视图大弹窗按层级依次关闭', /if \(artIsOpen\(\)\) \{ closeArticle\(\); return; \}/.test(s) && /if \(artIsOpen\(\)\) return;[^\n]*\n\s*var dlgEl = document\.getElementById\('dlg'\);/.test(s) && /if \(dlgEl && dlgEl\.classList\.contains\('on'\)\) \{ closeDetail\(\); return; \}/.test(s) && /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
+chk('Esc 优先关全文层，不连带关检索面板；详情 / 视图大弹窗按层级依次关闭', /if \(artIsOpen\(\)\) \{ closeArticle\(\); return; \}/.test(s) && /if \(artIsOpen\(\)\) return;[^\n]*\n\s*var dlgEl = document\.getElementById\('dlg'\);/.test(s) && /if \(dlgEl && dlgEl\.classList\.contains\('on'\)\) \{ DLG_ORIGIN = null; closeDetail\(\); return; \}/.test(s) && /if \(viewDlgOpen\(\)\) closeViewDlg\(\);/.test(s));
 chk('输入即搜浮层点外部时不因阅读层误关面板', /if \(!webLiveMode\) return;\s*if \(artIsOpen\(\)\) return;/.test(s));
 chk('全文抓取失败有降级（原因 + 摘要 + 打开原文）', /没能取到这篇的正文/.test(s) && /art-quote/.test(s) && /class="art-go"/.test(s));
 chk('我的收录条目也能读全文（coll-read）', /data-act="coll-read"/.test(s) && /act === 'coll-read'/.test(s) && /openArticle\(\{ url: cr\.url/.test(s));
@@ -863,6 +863,15 @@ chk('v1.1 GitHub Token 可选提额：GITHUB_TOKEN/GH_TOKEN 仅内存 Bearer，�
   /const GH_TOKEN = String\(process\.env\.GITHUB_TOKEN \|\| process\.env\.GH_TOKEN \|\| ''\)\.trim\(\);/.test(srvSrc) &&
   /if \(GH_TOKEN\) GH_HEADERS\.Authorization = 'Bearer ' \+ GH_TOKEN;/.test(srvSrc) &&
   /headers: GH_HEADERS/.test(srvSrc));
+
+chk('详情弹窗逐级回退：来源层级 DLG_ORIGIN + 「← 返回上一级」按钮 + 面包屑 + 叠层样式',
+  /var DLG_ORIGIN = null;/.test(s) &&
+  /id="dlgCrumb"/.test(s) && /id="dlgBack"/.test(s) && /id="dlgBackName"/.test(s) && /id="dlgCrumbTxt"/.test(s) &&
+  /var fromView = viewDlgOpen\(\) \? \(\(document\.getElementById\('vdTitle'\) \|\| \{\}\)\.textContent \|\| '板块'\) : '';/.test(s) &&
+  /DLG_ORIGIN = fromView \? \{ mode: 'view', label: fromView \} : \(fromTrack \? \{ mode: 'track', id: fromTrack \} : null\);/.test(s) &&
+  /box\.classList\.toggle\('dlg-stacked', !!fromView\);/.test(s) &&
+  /function backFromDetail\(\)/.test(s) && /if \(e\.target\.closest\('#dlgBack'\)\) \{ e\.preventDefault\(\); backFromDetail\(\); return; \}/.test(s) &&
+  /\.dlg\.dlg-stacked \.dlg-box\{/.test(s) && /\.dlg-back\{/.test(s));
 
 console.log('全库条目 ' + Object.keys(A).length + ' | 科技 ' + tech + ' | 财经 ' + fin + ' | 传导链 ' + withChain.length + ' | 脉络 ' + FRAMES.list.length);
 console.log('\n=== 通过 ' + ok.length + ' ===');

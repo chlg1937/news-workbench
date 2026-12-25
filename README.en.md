@@ -21,13 +21,14 @@ The UI is primarily in Chinese (zh-CN).
 
 ## Highlights
 
-- **5 unified workbench sections** — domestic, world, geopolitical hotspots, military, and industry — sharing compact cards, filter chips and a full section modal.
+- **6 unified workbench sections** — domestic, world, geopolitical hotspots, military, industry and focus tracking — sharing compact cards, filter chips and a full section modal. Opening an item from a section modal shows a stepped detail window with a "← Back to section" button and breadcrumb; Esc steps back one level at a time.
 - **Hotspot Map 3.0** — 14 hotspots, auto-coloured with item counts, major shipping routes and 5 key chokepoints; wheel zoom, drag pan and focus.
 - **Daily briefing + live wires** — a daily briefing per track (Markdown export), plus live headlines from 12 official sources refreshed every 3 minutes on the live tab.
 - **Research views** — risk/source grading, transmission chains, issue threads, tracking lines, and related items with a stated reason.
 - **Local-first** — server binds only to `127.0.0.1`; bookmarks, marks and settings live in local JSON files. No account, no cloud storage, no analytics SDK.
 - **Zero third-party dependencies** — the server uses only the Node.js standard library (Node.js 20+), no `npm install` needed. The frontend is a single HTML file.
-- **Regression-tested** — 252 static assertions and 92 browser end-to-end checks in the repository.
+- **Cross-source corroboration** — near-duplicate headlines from different organisations within 48 hours are merged into one item with a "corroborated N" badge; same-source or already-ingested duplicates are skipped. Setting `GITHUB_TOKEN` (or `GH_TOKEN`) raises the GitHub API limit from 60 to 5000 req/h; the token is used in memory only and never written to disk.
+- **Regression-tested** — 258 static assertions and 100 browser end-to-end checks in the repository.
 
 ## Quick start
 
@@ -46,8 +47,8 @@ Optional npm scripts:
 
 ```bash
 npm start          # same as: node websearch_server.js
-npm run verify     # static regression (252 assertions)
-npm run e2e        # browser E2E (needs the service on 8756 + Edge, 92 checks)
+npm run verify     # static regression (258 assertions)
+npm run e2e        # browser E2E (needs the service on 8756 + Edge, 100 checks)
 npm run health     # read-only data check → health_report.json
 npm run build:news # rebuild news.js
 ```

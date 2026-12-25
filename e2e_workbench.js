@@ -516,6 +516,55 @@ function getJSON(url) {
     await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
     await sleep(300);
 
+    // 7b. 详情弹窗逐级回退：← 返回上一级 / Esc 层级
+    await evalJS('(function(){var d=document.getElementById("dlg");if(d.classList.contains("on")){d.classList.remove("on");d.classList.remove("track-mode");d.classList.remove("dlg-stacked");}var v=document.getElementById("viewDlg");if(v.classList.contains("on"))v.classList.remove("on");return 1})()');
+    await sleep(400);
+    await evalJS('(function(){var c=document.querySelector(\'.nwcol[data-cat="industry"] .ind-card[data-k]\');if(c)c.click();return 1})()');
+    await sleep(350);
+    const homeD = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),stacked:d.classList.contains("dlg-stacked"),crumb:getComputedStyle(document.getElementById("dlgCrumb")).display}})()');
+    chk('首页直开详情：无上一级，不显示返回面包屑、不叠层', homeD.on && !homeD.stacked && homeD.crumb === 'none', JSON.stringify(homeD));
+    await evalJS('(function(){document.getElementById("dlgX").click();return 1})()');
+    await sleep(400);
+    await evalJS('(function(){var b=document.querySelector(\'[data-w-open="industry"]\');if(b)b.click();return 1})()');
+    await sleep(450);
+    await evalJS('(function(){var c=document.querySelector("#vdInd .ind-card[data-k]");if(c)c.click();return 1})()');
+    await sleep(350);
+    const secD = await evalJS('(function(){var d=document.getElementById("dlg"),v=document.getElementById("viewDlg");return {vd:v.classList.contains("on"),dlg:d.classList.contains("on"),stacked:d.classList.contains("dlg-stacked"),crumb:getComputedStyle(document.getElementById("dlgCrumb")).display,back:(document.getElementById("dlgBackName")||{}).textContent||"",txt:(document.getElementById("dlgCrumbTxt")||{}).textContent||""}})()');
+    chk('板块大弹窗 → 条目详情：叠层显示且出现「← 返回「工业领域」」面包屑', secD.vd && secD.dlg && secD.stacked && secD.crumb !== 'none' && /工业领域/.test(secD.back) && /工业领域 › 条目详情/.test(secD.txt), JSON.stringify(secD));
+    await evalJS('(function(){document.getElementById("dlgBack").click();return 1})()');
+    await sleep(450);
+    const backV = await evalJS('(function(){var d=document.getElementById("dlg"),v=document.getElementById("viewDlg");return {vd:v.classList.contains("on"),dlg:d.classList.contains("on"),stacked:d.classList.contains("dlg-stacked"),title:(document.getElementById("vdTitle")||{}).textContent||""}})()');
+    chk('点「← 返回上一级」：关详情、保留板块大弹窗（不是直接回主页面）', backV.vd && !backV.dlg && !backV.stacked && backV.title === '工业领域', JSON.stringify(backV));
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(400);
+    const backHome2 = await evalJS('(function(){return {vd:document.getElementById("viewDlg").classList.contains("on"),dlg:document.getElementById("dlg").classList.contains("on")}})()');
+    chk('再按 Esc 关闭板块弹窗回主页面', !backHome2.vd && !backHome2.dlg, JSON.stringify(backHome2));
+    // 追踪台 → 详情 → 返回按钮 → 回到追踪台
+    await evalJS('(function(){var t=document.querySelector(".nwcol[data-cat=focus] .tk-open");if(t)t.click();return 1})()');
+    await sleep(600);
+    await evalJS('(function(){var c=document.querySelector("#dlg .dlg-nw[data-k]");if(c)c.click();return 1})()');
+    await sleep(350);
+    const trkD = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),track:d.classList.contains("track-mode"),crumb:getComputedStyle(document.getElementById("dlgCrumb")).display,back:(document.getElementById("dlgBackName")||{}).textContent||""}})()');
+    chk('追踪台 → 条目详情：面包屑标「返回追踪台」', trkD.on && !trkD.track && trkD.crumb !== 'none' && /追踪台/.test(trkD.back), JSON.stringify(trkD));
+    await evalJS('(function(){document.getElementById("dlgBack").click();return 1})()');
+    await sleep(700);
+    const backTrk = await evalJS('(function(){var d=document.getElementById("dlg");return {on:d.classList.contains("on"),track:d.classList.contains("track-mode"),tools:document.querySelectorAll("#dlgCatalog [data-t]").length,exportBtn:!!document.getElementById("tkExport")}})()');
+    chk('点「← 返回追踪台」：重开追踪台工具条与主题清单', backTrk.on && backTrk.track && backTrk.tools >= 10 && backTrk.exportBtn, JSON.stringify(backTrk));
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(400);
+    // 板块弹窗 → 详情 → Esc 逐层关闭
+    await evalJS('(function(){var b=document.querySelector(\'[data-w-open="military"]\');if(b)b.click();return 1})()');
+    await sleep(450);
+    await evalJS('(function(){var c=document.querySelector("#vdInd .ind-card[data-k]");if(c)c.click();return 1})()');
+    await sleep(350);
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(400);
+    const esc1 = await evalJS('(function(){return {vd:document.getElementById("viewDlg").classList.contains("on"),dlg:document.getElementById("dlg").classList.contains("on"),title:(document.getElementById("vdTitle")||{}).textContent||""}})()');
+    chk('板块弹窗 + 详情叠层时按 Esc：只关详情，回到板块弹窗', esc1.vd && !esc1.dlg && esc1.title === '军事动向', JSON.stringify(esc1));
+    await evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return 1})()');
+    await sleep(400);
+    const esc2 = await evalJS('(function(){return {vd:document.getElementById("viewDlg").classList.contains("on"),dlg:document.getElementById("dlg").classList.contains("on")}})()');
+    chk('第二次 Esc：关闭板块弹窗回主页面', !esc2.vd && !esc2.dlg, JSON.stringify(esc2));
     // 8. 服务端收录落盘归零
     await sleep(600);
     const disk = await getJSON('http://127.0.0.1:8756/api/collected');
