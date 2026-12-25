@@ -13,7 +13,7 @@
 
 ## Download
 
-- **Windows portable ZIP (v1.0.0, ~35 MB, no Node.js installation needed)**: [news-workbench-v1.0.0-windows-x64-portable.zip](https://github.com/chlg1937/news-workbench/releases/download/v1.0.0/news-workbench-v1.0.0-windows-x64-portable.zip) — unzip, then double-click `工作台.vbs` (the bundled Node.js 24 runtime is included). If VBScript is disabled, double-click `启动联网检索服务.bat` instead.
+- **Windows portable ZIP (v1.1.1, ~35 MB, no Node.js installation needed)**: [news-workbench-v1.1.1-windows-x64-portable.zip](https://github.com/chlg1937/news-workbench/releases/download/v1.1.1/news-workbench-v1.1.1-windows-x64-portable.zip) — unzip, then double-click `工作台.vbs` (the bundled Node.js 24 runtime is included). If VBScript is disabled, double-click `启动联网检索服务.bat` instead.
 - **Project homepage**: <https://chlg1937.github.io/news-workbench/>
 - **All releases**: [Releases](https://github.com/chlg1937/news-workbench/releases/latest)
 
