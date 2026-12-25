@@ -52,6 +52,35 @@ const RISK_MID_RE = /国务院|中央|会议|部署|印发|发布|出台|新规|
 function normTitle(s) {
   return String(s || '').replace(/[\s\u3000_—\-·,，。.;；:：!！?？'"“”‘’（）()【】\[\]《》<>、|/\\]/g, '').toLowerCase();
 }
+/* v1.1 跨源互证：标题 2-gram 相似度 + 数字签名 + 48h 时间窗，避免把不同事件误合并 */
+function titleSim(a, b) {
+  const x = normTitle(a), y = normTitle(b);
+  if (!x || !y) return 0;
+  if (x === y) return 1;
+  const sig = t => (String(t).match(/\d+(?:\.\d+)?/g) || []).join(',');
+  if (sig(x) && sig(y) && sig(x) !== sig(y)) return 0; // 数字 / 年份不同 → 不同事件
+  const grams = t => { const g = new Set(); for (let i = 0; i + 2 <= t.length; i++) g.add(t.slice(i, i + 2)); return g; };
+  const gx = grams(x), gy = grams(y);
+  if (!gx.size || !gy.size) return 0;
+  let hit = 0; gx.forEach(g => { if (gy.has(g)) hit++; });
+  const jac = hit / (gx.size + gy.size - hit);
+  const lo = Math.min(x.length, y.length), hi = Math.max(x.length, y.length);
+  const contain = (x.indexOf(y) >= 0 || y.indexOf(x) >= 0) && lo / hi >= 0.62;
+  return Math.max(jac, contain ? 0.85 : 0);
+}
+function sameEvent(a, b, tsA, tsB) {
+  if (titleSim(a, b) < 0.56) return false;
+  if (tsA && tsB && Math.abs(tsA - tsB) > 48 * 3600 * 1000) return false;
+  return true;
+}
+function orgRoot(s) { return String(s || '').replace(/[·\s].*$/, '').trim(); }
+function stampTs(s) {
+  if (!s) return 0;
+  let t = String(s).trim();
+  if (/^\d{2}-\d{2}$/.test(t)) t = new Date(Date.now() + 8 * 3600000).getUTCFullYear() + '-' + t;
+  const n = Date.parse(t.replace(' ', 'T') + '+08:00');
+  return Number.isFinite(n) ? n : 0;
+}
 function normUrl(u) {
   return String(u || '').trim().replace(/#.*$/, '').replace(/\/$/, '');
 }
@@ -301,23 +330,66 @@ function appendFromLive(items, root, opts) {
       (r.secs ? (r.src || []) : []).forEach(s => { if (s && s.u) urls.add(normUrl(s.u)); });
     });
   } catch (e) { /* 无人工包时忽略 */ }
+  // v1.1 已有条目索引（自动包 + 人工收件箱 + 上一版 news.js），用于跨源互证与相似标题去重
+  const evIndex = [];
+  function addIndex(key, title, srcArr, ts) {
+    if (!title) return;
+    evIndex.push({ key: key, title: title, src: Array.isArray(srcArr) ? srcArr : [], ts: ts || 0 });
+  }
+  st.order.forEach(k => {
+    const r = st.items[k]; if (!r) return;
+    addIndex(k, r.title, r.src, stampTs(r.checkedAt || r.date));
+  });
+  try {
+    const inbox = JSON.parse(fs.readFileSync(path.join(root, 'news_inbox.json'), 'utf8'));
+    Object.keys(inbox.articles || {}).forEach(k => {
+      const r = inbox.articles[k] || {};
+      addIndex(k, r.title, r.src, stampTs(r.date));
+    });
+  } catch (e) { /* 无人工包时忽略 */ }
+  try {
+    const txt = fs.readFileSync(path.join(root, 'news.js'), 'utf8');
+    const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    Object.keys(j.articles || {}).forEach(k => {
+      const r = j.articles[k]; if (!r || !r.title) return;
+      addIndex(k, r.title, r.src, stampTs(r.checkedAt || r.date));
+    });
+  } catch (e) { /* 无更新包时忽略 */ }
   const cands = pickCandidates(items, { urls: urls, titles: titles }, opts.now || Date.now());
   const limit = Math.max(1, Math.min(PER_REFRESH, opts.limit || PER_REFRESH));
-  const today = new Date(Date.now() + 8 * 3600000);
-  const md = String(today.getUTCMonth() + 1).padStart(2, '0') + String(today.getUTCDate()).padStart(2, '0');
   const usedKeys = new Set(Object.keys(st.items));
   try { fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/"((?:d|m|i|g|u|p|ny)\d+[a-z0-9]?)"\s*:\s*\{/g, (m, k) => { usedKeys.add(k); return m; }); } catch (e) {}
-  const addedKeys = [];
+  const addedKeys = [], corroborated = [];
+  let skipped = 0;
   for (let i = 0; i < cands.length && addedKeys.length < limit; i++) {
     const c = cands[i];
     const raw0 = toAutoRaw(c.it, '');
     if (!raw0) continue;
+    // 同事件判定：命中人工包 / 已有自动条目 → 不同源则并入信源（多源印证），同源则去重跳过
+    const hitEv = evIndex.find(e => sameEvent(e.title, c.it.title, e.ts, c.ts));
+    if (hitEv) {
+      const target = st.items[hitEv.key];
+      const srcOrg = orgRoot(c.it.src);
+      const dupOrg = hitEv.src.some(s => orgRoot(s && s.org) === srcOrg);
+      const dupUrl = hitEv.src.some(s => s && s.u && normUrl(s.u) === c.u);
+      if (target && !dupOrg && !dupUrl && (target.corrob || 1) < 6) {
+        target.src.push({ l: SRC_LVL[c.it.src] || 'B', org: c.it.src, ch: '多源印证 · ' + (c.it.ch || '要闻'), u: c.u });
+        target.corrob = (target.corrob || 1) + 1;
+        target.corrobSrc = (target.corrobSrc || [(target.src[0] && target.src[0].org) || srcOrg]).concat(c.it.src);
+        target.snote = String(target.snote || '').replace(/另经 \d+ 家来源互证[^。]*。/, '') +
+          '另经 ' + target.corrob + ' 家来源互证：' + target.corrobSrc.join('、') + '。';
+        hitEv.src = target.src;
+        corroborated.push(hitEv.key);
+      } else skipped++;
+      continue;
+    }
     // key：u + 日期 MMDD + lv + 序号（满足 u\d{4}[a-z0-9]+ 规范，且不与人工包撞 key）
     const dm = raw0.date.replace('-', '');
     let seq = 1, key = '';
     do { key = 'u' + dm + 'lv' + String(seq).padStart(2, '0'); seq++; } while (usedKeys.has(key) || st.items[key]);
     usedKeys.add(key); titles.add(c.nt); urls.add(c.u);
     st.items[key] = raw0; st.order.push(key); addedKeys.push(key);
+    addIndex(key, raw0.title, raw0.src, c.ts);
   }
   while (st.order.length > AUTO_MAX) {
     const old = st.order.shift();
@@ -327,10 +399,10 @@ function appendFromLive(items, root, opts) {
     st.updatedAt = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 16);
     saveStore(root, st);
   }
-  return { added: addedKeys.length, keys: addedKeys, total: st.order.length };
+  return { added: addedKeys.length, keys: addedKeys, corroborated: corroborated, skipped: skipped, total: st.order.length };
 }
 
-module.exports = { toAutoRaw, officialFix, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, REGION_OK, AUTO_MAX, PER_REFRESH, VOCAB, FRESH_HOURS_CH };
+module.exports = { toAutoRaw, officialFix, titleSim, sameEvent, orgRoot, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, REGION_OK, AUTO_MAX, PER_REFRESH, VOCAB, FRESH_HOURS_CH };
 
 /* 命令行自检：node auto_news.js sample.json [limit] —— 只打印将要入包的条目，不写文件 */
 if (require.main === module) {

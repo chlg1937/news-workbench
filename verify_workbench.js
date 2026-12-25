@@ -230,8 +230,14 @@ chk('t7 不再用裸「碳排放/履约/扩围」', ['碳排放', '履约', '扩
 chk('t9 不再用「搜救/烈度」', ['搜救', '烈度'].every(w => ruleOf('t9').indexOf(w) < 0), ruleOf('t9').join(','));
 chk('t10 不再用裸「沙特」', ruleOf('t10').indexOf('沙特') < 0, ruleOf('t10').join(','));
 chk('装备专题排除突发灾害 / 周度盘点通稿', /if \(sub === '突发灾害' \|\| sub === '周度盘点'\) return;/.test(s));
-const tgCss = s.slice(s.indexOf('.tkgrid{'), s.indexOf('.tkgrid{') + 420);
-chk('追踪卡片网格自适应高度（不再固定 4 行压扁）', /grid-auto-rows:minmax\(48px,auto\)/.test(tgCss) && !/grid-template-rows:repeat\(4/.test(tgCss));
+chk('v1.1 聚焦追踪卡片化：与五板块同构（头 + 追踪线芯片 + 三列卡内滚），点栏头进追踪台',
+  /var FOCUS_STATE = \{ tr: '' \}/.test(s) && /function focusCardHTML\(t, x, q\)/.test(s) &&
+  /function focusHomeHTML\(gq\)/.test(s) && /function renderTracks\(q\) \{\s*return focusHomeHTML\(q\);/.test(s) &&
+  /class="ind-home" data-wcat="focus"/.test(s) && /class="ih-chips" role="tablist" aria-label="按追踪线筛选"/.test(s) &&
+  /data-tk="/.test(s) && /class="ih-grid"/.test(s) && /sheet|focus: W_SVG/.test(s) &&
+  /var tkChip = e\.target\.closest\('\.ind-chip\[data-tk\]'\)/.test(s) &&
+  /if \(tkOpen\) \{ openTrack\(FOCUS_STATE\.tr \|\| getLock\(\) \|\| ''\); return; \}/.test(s) &&
+  /\.isub\.sb-track\{/.test(s));
 
 // 11 我的收录（联网结果一键收进库）
 ['chipCollect', 'renderCollect', 'doCollectWeb', 'doUncollect', 'doCollectClear', 'exportCollect', 'collPullServer',
@@ -816,6 +822,47 @@ chk('实时快讯视图区分社区源：紫色来源名 + 「社区」标记；
   /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
   s.indexOf("/^GitHub/.test(it.src || '') ? ' gh' : ''") >= 0 && /<em class="ghTag">社区<\/em>/.test(s) &&
   /官方源 \+ 社区源 · 未人工核编/.test(s) && /C 级信源/.test(s) && /非官方新闻事实/.test(s));
+
+/* ---------- 第 23 组：v1.1 跨源互证 / 相似标题去重 + GitHub Token 可选提额 ---------- */
+chk('v1.1 跨源互证：标题 2-gram 相似度 + 数字签名 + 48h 时间窗，宁可不合并也不错合',
+  typeof autoMod.titleSim === 'function' && typeof autoMod.sameEvent === 'function' && typeof autoMod.orgRoot === 'function' &&
+  autoMod.titleSim('国务院印发新能源汽车发展规划', '国务院印发新能源汽车发展规划') === 1 &&
+  autoMod.titleSim('2025年GDP增长5%', '2026年GDP增长5%') === 0 &&
+  autoMod.sameEvent('国务院印发新能源汽车发展规划', '国务院印发新能源汽车发展规划', 1000, 1000) === true &&
+  autoMod.sameEvent('国务院印发新能源汽车发展规划', '国务院印发智能制造发展规划', 1000, 1000) === false &&
+  autoMod.sameEvent('国务院印发新能源汽车发展规划', '国务院印发新能源汽车发展规划', 1000, 1000 + 72 * 3600 * 1000) === false &&
+  autoMod.orgRoot('央视网 · 时政新闻眼') === '央视网');
+chk('v1.1 自动入包：跨源不同机构并入主条目 src 并标「多源印证」，同源 / 人工包同题直接去重',
+  /const evIndex = \[\]/ .test(autoSrc) && /const hitEv = evIndex\.find\(e => sameEvent\(e\.title, c\.it\.title, e\.ts, c\.ts\)\)/.test(autoSrc) &&
+  /target\.src\.push\(\{ l: SRC_LVL\[c\.it\.src\]/.test(autoSrc) && /target\.corrob = \(target\.corrob \|\| 1\) \+ 1/.test(autoSrc) &&
+  /target\.corrobSrc =/.test(autoSrc) && /另经 ' \+ target\.corrob \+ ' 家来源互证/.test(autoSrc) &&
+  /corroborated: corroborated, skipped: skipped/.test(autoSrc) &&
+  /corroborated: \(r\.corroborated \|\| \[\]\)\.length, deduped: r\.skipped \|\| 0/.test(srvSrc) &&
+  /多源互证 ' \+ \(r\.corroborated \|\| \[\]\)\.length/.test(srvSrc));
+chk('v1.1 卡片呈现互证徽标：标题条目与详情信源一致（org 与链接配对）',
+  /var orb = \(x\.corrob >= 2\)/.test(s) && /class="icorb"/.test(s) && /互证 ' \+ x\.corrob/.test(s) &&
+  /\.icorb\{font-size:9\.2px/.test(s) && /document\.getElementById\('dlgSrc'\)\.innerHTML = \(a\.src \|\| \[\]\)\.map/.test(s));
+chk('v1.1 互证 / 去重写实单测：跨源同题并入主条目 src+corrob，同源与超窗不新增',
+  (() => {
+    const os = require('os'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'v11corrob_'));
+    try {
+      const now = Date.now(), date = new Date(now + 8 * 3600e3).toISOString().slice(0, 10), time = date + ' 09:00';
+      const t = '国务院常务会议部署扩大内需与重大工程建设';
+      const items = [
+        { ch: '要闻', src: '中国政府网', date, time, ts: now - 3600e3, title: t, summary: '会议部署扩大内需与重大工程建设。', url: 'https://www.gov.cn/zhengce/test_a.htm' },
+        { ch: '要闻', src: '央视新闻', date, time, ts: now - 1800e3, title: t + '，强调抓好落实', summary: '央视报道同一会议。', url: 'https://news.cctv.com/test_b.shtml' },
+        { ch: '要闻', src: '中国政府网', date, time, ts: now - 900e3, title: t, summary: '同源重复。', url: 'https://www.gov.cn/zhengce/test_c.htm' }
+      ];
+      const r = autoMod.appendFromLive(items, dir, { now });
+      if (r.added !== 1 || r.corroborated.length !== 1 || r.skipped < 1) return false;
+      const x = autoMod.loadStore(dir).items[r.keys[0]];
+      return x && x.corrob === 2 && x.src.length === 2 && x.corrobSrc.indexOf('央视新闻') >= 0 && /另经 2 家来源互证/.test(x.snote) && /未作研判/.test(x.secs[1][1]);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  })());
+chk('v1.1 GitHub Token 可选提额：GITHUB_TOKEN/GH_TOKEN 仅内存 Bearer，不写文件，无令牌沿用匿名降级',
+  /const GH_TOKEN = String\(process\.env\.GITHUB_TOKEN \|\| process\.env\.GH_TOKEN \|\| ''\)\.trim\(\);/.test(srvSrc) &&
+  /if \(GH_TOKEN\) GH_HEADERS\.Authorization = 'Bearer ' \+ GH_TOKEN;/.test(srvSrc) &&
+  /headers: GH_HEADERS/.test(srvSrc));
 
 console.log('全库条目 ' + Object.keys(A).length + ' | 科技 ' + tech + ' | 财经 ' + fin + ' | 传导链 ' + withChain.length + ' | 脉络 ' + FRAMES.list.length);
 console.log('\n=== 通过 ' + ok.length + ' ===');

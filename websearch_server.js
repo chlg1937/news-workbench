@@ -815,18 +815,22 @@ async function liveGwytb() {
 }
 
 
-/* ---------- GitHub 社区源（官方 REST API，不依赖 token）----------
+/* ---------- GitHub 社区源（官方 REST API，可选 token 提额）----------
    本机网络只能稳定访问 api.github.com（github.com 网页端超时），故：
      · 社区热榜 = Search API「主题内近 7 日有提交、高星仓库」的 API 口径，不冒充官方 Trending 页面；
      · 仓库动态 = releases API，重点跟踪 AI / 芯片 / 能源领域 10 个可核验仓库。
    两类均标为社区源（非官方发布、非新闻事实），单条一事、保留原描述与原文链接。
-   缓存：热榜 30 分钟、release 2 小时，避免撞未认证 60 次/小时限额；403 时沿用上次有效缓存。 */
+   缓存：热榜 30 分钟、release 4 小时，避免撞未认证 60 次/小时限额；403 时沿用上次有效缓存。
+   v1.1：可选环境变量 GITHUB_TOKEN（或 GH_TOKEN）——设置后请求带 Bearer 头，限额升至 5000 次/小时；
+   令牌只在进程内存中使用，不写入任何文件、快照或日志；未设置时保持匿名 60 次/小时 + 快照降级。 */
 const GH_API = 'https://api.github.com';
 const GH_HEADERS = {
   'User-Agent': 'news-workbench/1.0',
   'Accept': 'application/vnd.github+json',
   'X-GitHub-Api-Version': '2022-11-28'
 };
+const GH_TOKEN = String(process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
+if (GH_TOKEN) GH_HEADERS.Authorization = 'Bearer ' + GH_TOKEN;
 const GH_TREND_TTL = 30 * 60 * 1000;
 const GH_REL_TTL = 4 * 60 * 60 * 1000;
 const GH_REL_MAX_AGE = 30 * 24 * 3600 * 1000;
@@ -1195,9 +1199,10 @@ const server = http.createServer(async (req, res) => {
       let version = '';
       try { const mm = /"version":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'news.js'), 'utf8')); if (mm) version = mm[1]; } catch (e) {}
       const ms = Date.now() - t0;
-      console.log('[' + nowStr() + '] 联网更新新闻 → 实时快讯 ' + data.count + ' 条 · 自动入包 +' + r.added + ' 条（累计 ' + r.total + '）· 数据包 ' + version + ' · ' + ms + 'ms');
+      console.log('[' + nowStr() + '] 联网更新新闻 → 实时快讯 ' + data.count + ' 条 · 自动入包 +' + r.added + ' 条（累计 ' + r.total + '）· 多源互证 ' + (r.corroborated || []).length + ' 条 · 同题去重 ' + (r.skipped || 0) + ' 条 · 数据包 ' + version + ' · ' + ms + 'ms');
       return sendJSON(res, 200, {
         ok: true, version: version, addedAuto: r.added, autoTotal: r.total, addedKeys: r.keys || [],
+        corroborated: (r.corroborated || []).length, deduped: r.skipped || 0,
         liveCount: data.count, fetchedAt: data.fetchedAt, sourceOk: (data.sources || []).filter(s => s.ok).length,
         sourceTotal: (data.sources || []).length, ms: ms
       });

@@ -367,7 +367,8 @@ function getJSON(url) {
     await evalJS('(function(){var c=document.querySelector(".nwcol[data-cat=industry] [data-ind-auto]");c.click();return 1})()');
     await sleep(400);
     const indAutoH = await evalJS('(function(){var col=document.querySelector(".nwcol[data-cat=industry]");var cards=[].slice.call(col.querySelectorAll(".ind-card"));var auto=cards.filter(function(c){return c.classList.contains("is-auto")});return {cards:cards.length,auto:auto.length,chips:col.querySelectorAll(".ind-chip").length,stats:(col.querySelector(".ih-stats")||{}).textContent||"",autoTxt:auto[0]?((auto[0].querySelector(".iyj")||{}).textContent||""):""}})()');
-    chk('工业领域首页栏 · 含自动入包开关：并入 31 条自动入包（研判稿 60 → 全部条目 91、芯片增「自动入包」）', indAutoH.cards === 9 && indAutoH.auto === 1 && indAutoH.chips === 10 && /全部条目\s*91/.test(indAutoH.stats) && /未作研判/.test(indAutoH.autoTxt), indAutoH.cards + ' 卡 / 自动 ' + indAutoH.auto + ' / 芯片 ' + indAutoH.chips);
+    const mAutoH = /全部条目\s*(\d+)/.exec(indAutoH.stats), autoIndN = mAutoH ? (+mAutoH[1] - 60) : 0;
+    chk('工业领域首页栏 · 含自动入包开关：并入自动入包（研判稿 60 → 全部条目 60+' + autoIndN + '、芯片增「自动入包」）', indAutoH.cards === 9 && indAutoH.auto === 1 && indAutoH.chips === 10 && autoIndN > 0 && /未作研判/.test(indAutoH.autoTxt), indAutoH.cards + ' 卡 / 自动 ' + autoIndN + ' / 芯片 ' + indAutoH.chips);
     await evalJS('(function(){var c=document.querySelector(".nwcol[data-cat=industry] [data-ind-auto]");c.click();return 1})()');
     await sleep(400);
 
@@ -398,17 +399,18 @@ function getJSON(url) {
     await evalJS('(function(){var c=document.getElementById("indAuto");c.click();return 1})()');
     await sleep(500);
     const indAutoD = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var auto=cards.filter(function(c){return c.classList.contains("is-auto")});return {n:cards.length,auto:auto.length,chips:document.querySelectorAll("#indChips .ind-chip").length,stats:(document.getElementById("indStats")||{}).textContent||"",cnt:(document.getElementById("vdCnt")||{}).textContent||"",autoNote:auto[0]?((auto[0].querySelector(".iyj")||{}).textContent||""):""}})()');
-    chk('工业领域弹窗 · 含自动入包：91 条（60 人工 + 31 自动，虚线卡标「未作研判」），芯片增「自动入包」', indAutoD.n === 91 && indAutoD.auto === 31 && indAutoD.chips === 10 && /全部条目\s*91/.test(indAutoD.stats) && /自动入包\s*31/.test(indAutoD.cnt) && /未作研判/.test(indAutoD.autoNote), indAutoD.n + ' 条 / 自动 ' + indAutoD.auto);
+    const mAutoD = /全部条目\s*(\d+)/.exec(indAutoD.stats), autoIndTotal = mAutoD ? +mAutoD[1] : 0;
+    chk('工业领域弹窗 · 含自动入包：' + autoIndTotal + ' 条（60 人工 + ' + (autoIndTotal - 60) + ' 自动，虚线卡标「未作研判」），芯片增「自动入包」', indAutoD.n === autoIndTotal && indAutoD.auto === autoIndTotal - 60 && indAutoD.chips === 10 && new RegExp('自动入包\\s*' + (autoIndTotal - 60)).test(indAutoD.cnt) && /未作研判/.test(indAutoD.autoNote), indAutoD.n + ' 条 / 自动 ' + indAutoD.auto);
 
     // 本板块搜索
     await evalJS('(function(){var i=document.getElementById("indQ");i.focus();i.value="储能";i.dispatchEvent(new Event("input",{bubbles:true}));return 1})()');
     await sleep(450);
     const indQ = await evalJS('(function(){var cards=[].slice.call(document.querySelectorAll("#indGrid .ind-card"));var marks=document.querySelectorAll("#indGrid mark").length;var i=document.getElementById("indQ");return {n:cards.length,marks:marks,val:i.value,focus:document.activeElement===i,status:(document.getElementById("indStatus")||{}).textContent||"",clr:getComputedStyle(document.getElementById("qClr")).display!=="none"}})()');
-    chk('工业领域弹窗 · 本板块搜索：输入即过滤并高亮命中词、输入焦点不丢、清空键出现', indQ.n >= 1 && indQ.n < 91 && indQ.marks >= 1 && indQ.val === '储能' && indQ.focus && /关键词「储能」/.test(indQ.status) && indQ.clr, indQ.n + ' 条 / 高亮 ' + indQ.marks + ' 处');
+    chk('工业领域弹窗 · 本板块搜索：输入即过滤并高亮命中词、输入焦点不丢、清空键出现', indQ.n >= 1 && indQ.n < autoIndTotal && indQ.marks >= 1 && indQ.val === '储能' && indQ.focus && /关键词「储能」/.test(indQ.status) && indQ.clr, indQ.n + ' 条 / 高亮 ' + indQ.marks + ' 处');
     await evalJS('(function(){document.getElementById("qClr").click();return 1})()');
     await sleep(450);
     const indClr = await evalJS('(function(){return {n:document.querySelectorAll("#indGrid .ind-card").length,val:(document.getElementById("indQ")||{}).value||""}})()');
-    chk('工业领域弹窗 · 清空搜索后恢复全部 91 条', indClr.n === 91 && indClr.val === '', indClr.n + ' 条');
+    chk('工业领域弹窗 · 清空搜索后恢复全部 ' + autoIndTotal + ' 条', indClr.n === autoIndTotal && indClr.val === '', indClr.n + ' 条');
     await evalJS('(function(){var c=document.getElementById("indAuto");c.click();return 1})()');
     await sleep(450);
 
@@ -497,10 +499,15 @@ function getJSON(url) {
     await sleep(400);
     await evalJS('(function(){var a=document.querySelectorAll(".tb-chips a");for(var i=0;i<a.length;i++){if(a[i].textContent.trim()==="总览"){a[i].click();break;}}return 1})()');
     await sleep(500);
-    const trk = await evalJS('(function(){var g=document.querySelector(\'.nwcol[data-cat="focus"] .tkgrid\');if(!g)return null;var c=g.querySelectorAll(".tkc");return {n:c.length,h:c.length?Math.round(c[0].getBoundingClientRect().height):0,gh:Math.round(g.getBoundingClientRect().height),sh:g.scrollHeight}})()');
-    chk('聚焦追踪栏：12 条监测线', trk && trk.n === 12, trk && trk.n);
-    chk('追踪卡片高度自适应（≥44px）', trk && trk.h >= 44, trk && trk.h + 'px');
-    chk('追踪容器可滚动查看全部 12 卡', trk && (trk.sh > trk.gh), trk && (trk.sh + ' > ' + trk.gh));
+    const trk = await evalJS('(function(){var col=document.querySelector(\'.nwcol[data-cat="focus"]\');var home=col?col.querySelector(".ind-home"):null;var g=home?home.querySelector(".ih-grid"):null;var c=g?g.querySelectorAll(".ind-card"):[];var ch=home?home.querySelectorAll(".ih-chips .ind-chip"):[];return {home:!!home,n:c.length,chips:ch.length,track:c.length?c[0].querySelector(".isub.sb-track")!==null:false,cat:c.length?(c[0].getAttribute("data-cat")||""):"",gh:g?Math.round(g.getBoundingClientRect().height):0,sh:g?g.scrollHeight:0,status:(home?home.querySelector(".ih-status").textContent:"").replace(/\\s+/g," ")}})()');
+    chk('聚焦追踪栏卡片化：与五板块同构（头 + 追踪线芯片 + 三列卡片）', trk && trk.home && trk.n === 12 && trk.chips === 13 && trk.track && !!trk.cat, trk && (trk.n + ' 卡 / ' + trk.chips + ' 芯片 / 分类 ' + trk.cat));
+    chk('聚焦追踪状态行写明每线最新与总数、卡片容器内滚', trk && /每线最新 1 条/.test(trk.status) && trk.sh > trk.gh, trk && (trk.sh + ' > ' + trk.gh));
+    await evalJS('(function(){var ch=document.querySelectorAll(\'.nwcol[data-cat="focus"] .ih-chips .ind-chip[data-tk]\');for(var i=0;i<ch.length;i++){if(ch[i].getAttribute("data-tk")==="t1"){ch[i].click();break;}}return 1})()');
+    await sleep(300);
+    const trkF = await evalJS('(function(){var h=document.querySelector(\'.nwcol[data-cat="focus"] .ind-home\');return {n:h.querySelectorAll(".ih-grid .ind-card").length,on:!!h.querySelector(\'.ind-chip[data-tk="t1"].on\'),status:h.querySelector(".ih-status").textContent.replace(/\\s+/g," ")}})()');
+    chk('聚焦追踪线芯片筛选：显示该线全部关联条目、状态行与芯片高亮同步', trkF && trkF.on && trkF.n >= 1 && /追踪线「/.test(trkF.status), trkF && (trkF.n + ' 条 / ' + trkF.status.slice(0, 40)));
+    await evalJS('(function(){var b=document.querySelector(\'.nwcol[data-cat="focus"] .ind-chip[data-tk=""]\');if(b)b.click();return 1})()');
+    await sleep(250);
 
     await evalJS('(function(){var t=document.querySelector(".nwcol[data-cat=\\"focus\\"] .tk-open");t.click();return 1})()');
     await sleep(600);
