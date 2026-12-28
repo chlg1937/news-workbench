@@ -15,7 +15,8 @@
  *   GET /api/search?q=关键词[&pages=2]  → { ok, q, engine, fetchedAt, cached, items:[{title,url,src,time,snip}] }
  *   GET /api/article?url=原文链接       → { ok, title, site, time, paragraphs:[...], chars, truncated }（抓原文正文供弹窗阅读）
  *   GET /api/collected                  → { ok, count, updatedAt, items }（我的收录）
- *   GET /api/news/refresh               → 抓 10 个官方源 + 2 个 GitHub 社区源 → 时政/国际/军事/台海/海警/产业/科技自动入包 → 重写 news.js（页面「更新」按钮调用）
+ *   GET /api/news/refresh               → 抓 13 个官方源 + 2 个 GitHub 社区源 → 时政/国际/军事/台海/海警/产业/科技自动入包 → 重写 news.js（页面「更新」按钮调用；服务每 30 分钟也会自动跑一轮）
+ *   GET /api/news/status                → 最近一次更新状态 / 来源健康表 / 自动库新旧日期
  *   POST /api/collect · /api/uncollect  → 收录 / 移除（落盘 collected.json）
  *   GET /api/health                     → { ok:true, ts }
  *   GET / 或 /<文件名>                   → 托管本目录静态文件（工作台 HTML / news.js 等）
@@ -477,9 +478,10 @@ async function fetchArticle(url) {
    只做标题 / 摘要 / 时间 / 链接的忠实转录与跨源去重，不改写、不打标签、不写入库内数据。 */
 const LIVE_TTL = 90 * 1000;        // 聚合结果缓存 90 秒（页面每 3 分钟自动刷新）
 const LIVE_SRC_TIMEOUT = 9000;
-const LIVE_ITEM_CAP = 200;
+const LIVE_ITEM_CAP = 300;        // v1.2：200 → 300（扩源后容纳更多频道）
 const LIVE_MIN_PER_SRC = 12;      // 每个源保底保留的最新条数（避免高频 RSS 源把外交/国防等低频官方源挤出榜单）
-const LIVE_MAX_PER_SRC = 72;      // 单个源最多入列条数（防止单一源刷屏）
+const LIVE_MIN_PER_CH = 8;        // v1.2：每个「源 × 频道」保底条数，避免央视/中新国内频道把国际/科技等频道挤出
+const LIVE_MAX_PER_SRC = 96;      // 单个源最多入列条数（防止单一源刷屏）
 let liveCache = null;
 let newsRefreshBusy = false;   // /api/news/refresh 并发保护（一次只跑一轮抓取+重写包）
 
@@ -554,7 +556,7 @@ async function liveCctv() {
       if (a < 0 || b <= a) throw new Error('返回格式异常');
       const j = JSON.parse(txt.slice(a + 1, b));
       const list = (j && j.data && j.data.list) || [];
-      list.slice(0, 30).forEach(x => {
+      list.slice(0, 60).forEach(x => {
         const t = cleanStr(x.title, 140);
         const u = liveCleanUrl(x.url, ['cctv.com', 'cctv.cn']);
         if (!t || !u) return;
@@ -815,6 +817,70 @@ async function liveGwytb() {
 }
 
 
+/* v1.2 新增：人民网国际（国际/地缘补量，列表链接带日期） */
+async function livePeople() {
+  const page = 'http://world.people.com.cn/';
+  const html = await liveFetchText(page);
+  const out = [], seen = new Set();
+  const re = /<a\b[^>]*href="(https?:\/\/world\.people\.com\.cn\/n1\/(\d{4})\/(\d{2})(\d{2})\/c\d+-\d+\.html)"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html)) && out.length < 40) {
+    const u = liveCleanUrl(m[1], ['people.com.cn']);
+    if (!u || seen.has(u)) continue;
+    const t = decodeEnt(String(m[5]).replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    if (t.length < 6) continue;
+    seen.add(u);
+    const d = m[2] + '-' + m[3] + '-' + m[4];
+    out.push({ ch: '国际', src: '人民网国际', title: cleanStr(t, 140), url: u, time: d, date: d, ts: liveTs(d), summary: '', _p: 5 });
+  }
+  if (!out.length) throw new Error('列表无返回');
+  return out;
+}
+
+/* v1.2 新增：国家统计局「最新发布」（宏观数据/经济指标，补工业与国内深度） */
+async function liveStats() {
+  const page = 'https://www.stats.gov.cn/sj/zxfb/';
+  const html = await liveFetchText(page);
+  const out = [], seen = new Set();
+  const re = /<a\b[^>]*href="\.\/(\d{4})(\d{2})\/t(\d{8})_\d+\.html"[^>]*title=['"]([^'"]+)['"][^>]*>/gi;
+  let m;
+  while ((m = re.exec(html)) && out.length < 24) {
+    let u = '';
+    try { u = liveCleanUrl(new URL('./' + m[1] + m[2] + '/t' + m[3] + '_' + m[0].match(/_(\d+)\.html/)[1] + '.html', page).href, ['stats.gov.cn']); } catch (e) { continue; }
+    const t = decodeEnt(m[4]).replace(/\s+/g, ' ').trim();
+    if (!u || !t || seen.has(u)) continue;
+    seen.add(u);
+    const d = m[3].slice(0, 4) + '-' + m[3].slice(4, 6) + '-' + m[3].slice(6, 8);
+    out.push({ ch: '财经', src: '国家统计局', title: cleanStr(t, 140), url: u, time: d, date: d, ts: liveTs(d), summary: '', _p: 6 });
+  }
+  if (!out.length) throw new Error('列表无返回');
+  return out;
+}
+
+/* v1.2 新增：国家发展改革委「新闻发布」（政策/重大工程/能源价格，补国内与产业政策） */
+async function liveNdrc() {
+  const page = 'https://www.ndrc.gov.cn/xwdt/xwfb/';
+  const html = await liveFetchText(page);
+  const out = [], seen = new Set();
+  const re = /<a\b[^>]*href="\.\/(\d{6})\/t(\d{8})_\d+\.html"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(html)) && out.length < 24) {
+    let u = '';
+    try {
+      const href = /href="([^"]+)"/.exec(m[0]);
+      u = liveCleanUrl(new URL(href[1], page).href, ['ndrc.gov.cn']);
+    } catch (e) { continue; }
+    const t = decodeEnt(m[3].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+    if (!u || t.length < 6 || seen.has(u)) continue;
+    seen.add(u);
+    const d = m[2].slice(0, 4) + '-' + m[2].slice(4, 6) + '-' + m[2].slice(6, 8);
+    out.push({ ch: '政策', src: '国家发展改革委', title: cleanStr(t, 140), url: u, time: d, date: d, ts: liveTs(d), summary: '', _p: 6 });
+  }
+  if (!out.length) throw new Error('列表无返回');
+  return out;
+}
+
+
 /* ---------- GitHub 社区源（官方 REST API，可选 token 提额）----------
    本机网络只能稳定访问 api.github.com（github.com 网页端超时），故：
      · 社区热榜 = Search API「主题内近 7 日有提交、高星仓库」的 API 口径，不冒充官方 Trending 页面；
@@ -1030,6 +1096,9 @@ const LIVE_SOURCES = [
   { id: 'zq', name: '中国军网·战区', fn: liveZq },
   { id: 'ccg', name: '中国海警局', fn: liveCcg },
   { id: 'gwytb', name: '国务院台办', fn: liveGwytb },
+  { id: 'people', name: '人民网国际', fn: livePeople },
+  { id: 'stats', name: '国家统计局', fn: liveStats },
+  { id: 'ndrc', name: '国家发展改革委', fn: liveNdrc },
   { id: 'ghtrend', name: 'GitHub 社区热榜', fn: liveGhTrend },
   { id: 'ghrel', name: 'GitHub 仓库动态', fn: liveGhReleases }
 ];
@@ -1066,7 +1135,10 @@ async function fetchLive() {
   merged.forEach(it => { perSrc[it.src] = (perSrc[it.src] || 0); });
   const take = it => { if (picked.has(it) || picked.size >= LIVE_ITEM_CAP) return; if ((perSrc[it.src] || 0) >= LIVE_MAX_PER_SRC) return; picked.add(it); perSrc[it.src] = (perSrc[it.src] || 0) + 1; };
   const floors = {};
+  // 每个源至少 LIVE_MIN_PER_SRC 条（按时间排序后取），再按「源×频道」保底 LIVE_MIN_PER_CH 条（国内频道不再挤掉国际/科技）
   merged.forEach(it => { const k = it.src; floors[k] = (floors[k] || 0) + 1; if (floors[k] <= LIVE_MIN_PER_SRC) take(it); });
+  const chFloors = {};
+  merged.forEach(it => { const k = it.src + '|' + it.ch; chFloors[k] = (chFloors[k] || 0) + 1; if (chFloors[k] <= LIVE_MIN_PER_CH) take(it); });
   merged.forEach(it => take(it));
   const items = merged.filter(it => picked.has(it)).map((it, i) => ({
     id: 'lv' + (i + 1), ch: it.ch, src: it.src, title: it.title, url: it.url,
@@ -1089,6 +1161,65 @@ async function fetchLive() {
     rawTotal: raw, dupSkipped: Math.max(0, raw - merged.length), channels, sources, items
   };
 }
+
+/* v1.2：联网更新统一入口（手动 / 启动 / 定时共用），带状态记录与来源健康表 */
+let lastRefresh = { at: '', ok: false, trigger: '', added: 0, expired: 0, liveCount: 0, ms: 0, err: '', version: '', sourceOk: 0, sourceTotal: 0, sources: [] };
+const AUTO_REFRESH_MIN = (() => { const v = process.env.NEWS_AUTO_REFRESH_MIN; const n = Number(v == null ? 30 : v); return Number.isFinite(n) && n > 0 ? Math.min(720, Math.floor(n)) : 0; })();
+let autoRefreshTimer = null;
+
+async function runNewsRefresh(trigger) {
+  if (newsRefreshBusy) return { ok: false, busy: true, err: '正在联网更新中，请稍候再试' };
+  newsRefreshBusy = true;
+  const t0 = Date.now();
+  try {
+    // 1) 强制抓一轮最新实时快讯（同时刷新 /api/live 缓存，页面实时快讯随之更新）
+    const data = await fetchLive();
+    liveCache = { ts: Date.now(), data };
+    if (!data.ok || !data.items || !data.items.length) throw new Error(data.err || '官方源未取到快讯');
+    // 2) 筛选适合入包的时政/国际/军事/产业/应急快讯，按板块保底入包并按日期清理过期条目
+    const r = autoNews.appendFromLive(data.items, ROOT);
+    // 3) 重写 news.js（人工包 news_inbox.json + 自动入包 news_auto.json + 观察矩阵）
+    execFileSync(process.execPath, [path.join(ROOT, 'make_news_pack.js')], { cwd: ROOT, encoding: 'utf8', timeout: 20000 });
+    let version = '';
+    try { const mm = /"version":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'news.js'), 'utf8')); if (mm) version = mm[1]; } catch (e) {}
+    const ms = Date.now() - t0;
+    const srcSummary = (data.sources || []).map(s => ({ id: s.id, name: s.name, ok: !!s.ok, n: s.n || 0, err: s.err || '' }));
+    const sourceOk = srcSummary.filter(s => s.ok).length;
+    lastRefresh = {
+      at: nowStr(), ok: true, trigger: trigger || 'manual', added: r.added, expired: r.expired || 0, liveCount: data.count || 0,
+      version: version, ms: ms, sourceOk: sourceOk, sourceTotal: srcSummary.length, sources: srcSummary, byCat: r.byCat || {}, autoTotal: r.total, err: ''
+    };
+    console.log('[' + nowStr() + '] 联网更新新闻 → 实时快讯 ' + data.count + ' 条（触发 ' + (trigger || 'manual') + '）· 自动入包 +' + r.added + ' 条（累计 ' + r.total + '，过期清理 ' + (r.expired || 0) + '）· 多源互证 ' + (r.corroborated || []).length + ' 条 · 同题去重 ' + (r.skipped || 0) + ' 条 · 数据包 ' + version + ' · 源 ' + sourceOk + '/' + srcSummary.length + ' · ' + ms + 'ms');
+    return { ok: true, version: version, addedAuto: r.added, autoTotal: r.total, addedKeys: r.keys || [], corroborated: (r.corroborated || []).length, deduped: r.skipped || 0, expired: r.expired || 0, byCat: r.byCat || {}, liveCount: data.count, fetchedAt: data.fetchedAt, sourceOk: sourceOk, sourceTotal: srcSummary.length, sources: srcSummary, ms: ms };
+  } catch (e) {
+    const ms = Date.now() - t0;
+    lastRefresh = Object.assign({}, lastRefresh, { at: nowStr(), ok: false, trigger: trigger || 'manual', ms: ms, err: e.message || String(e) });
+    console.log('[' + nowStr() + '] 联网更新新闻失败（触发 ' + (trigger || 'manual') + '）：' + (e.message || e));
+    return { ok: false, err: e.message || '联网更新失败', ms: ms };
+  } finally {
+    newsRefreshBusy = false;
+  }
+}
+
+function newsStoreStats() {
+  try {
+    const st = autoNews.loadStore(ROOT);
+    const items = st.order.map(k => st.items[k]).filter(x => x && x.date);
+    const dates = items.map(x => x.date).sort();
+    const byCat = {};
+    items.forEach(x => { byCat[x.cat] = (byCat[x.cat] || 0) + 1; });
+    return { total: st.order.length, updatedAt: st.updatedAt || '', newest: dates[dates.length - 1] || '', oldest: dates[0] || '', byCat: byCat };
+  } catch (e) { return { total: 0, updatedAt: '', newest: '', oldest: '', byCat: {} }; }
+}
+
+function startAutoRefresh() {
+  if (!AUTO_REFRESH_MIN) { console.log('  定时更新：已关闭（NEWS_AUTO_REFRESH_MIN=0）'); return; }
+  const ms = AUTO_REFRESH_MIN * 60000;
+  setTimeout(() => { if (!newsRefreshBusy) runNewsRefresh('startup'); }, 3500);
+  autoRefreshTimer = setInterval(() => { if (!newsRefreshBusy) runNewsRefresh('timer'); }, ms);
+  console.log('  定时更新：每 ' + AUTO_REFRESH_MIN + ' 分钟自动抓取并重写 news.js（启动后先跑一轮；NEWS_AUTO_REFRESH_MIN=0 可关闭）');
+}
+
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
@@ -1182,36 +1313,18 @@ const server = http.createServer(async (req, res) => {
     return sendJSON(res, 200, { ok: true, removed: before - collected.length, count: collected.length });
   }
 
-  /* ---------- 联网更新新闻：抓 10 个官方源 + 2 个 GitHub 社区源 → 自动入包 → 重写 news.js（页面「更新」按钮调用） ---------- */
+  /* ---------- 联网更新新闻：抓 13 个官方源 + 2 个 GitHub 社区源 → 自动入包 → 重写 news.js（页面「更新」按钮 / 定时任务共用） ---------- */
   if (u.pathname === '/api/news/refresh') {
-    if (newsRefreshBusy) return sendJSON(res, 200, { ok: false, busy: true, err: '正在联网更新中，请稍候再试' });
-    newsRefreshBusy = true;
-    const t0 = Date.now();
-    try {
-      // 1) 强制抓一轮最新实时快讯（同时刷新 /api/live 缓存，页面实时快讯随之更新）
-      const data = await fetchLive();
-      liveCache = { ts: Date.now(), data };
-      if (!data.ok || !data.items || !data.items.length) throw new Error(data.err || '官方源未取到快讯');
-      // 2) 筛选适合入包的时政/国际/军事/产业/应急快讯，追加到 news_auto.json
-      const r = autoNews.appendFromLive(data.items, ROOT);
-      // 3) 重写 news.js（人工包 news_inbox.json + 自动入包 news_auto.json + 观察矩阵）
-      const out = execFileSync(process.execPath, [path.join(ROOT, 'make_news_pack.js')], { cwd: ROOT, encoding: 'utf8', timeout: 20000 });
-      let version = '';
-      try { const mm = /"version":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'news.js'), 'utf8')); if (mm) version = mm[1]; } catch (e) {}
-      const ms = Date.now() - t0;
-      console.log('[' + nowStr() + '] 联网更新新闻 → 实时快讯 ' + data.count + ' 条 · 自动入包 +' + r.added + ' 条（累计 ' + r.total + '）· 多源互证 ' + (r.corroborated || []).length + ' 条 · 同题去重 ' + (r.skipped || 0) + ' 条 · 数据包 ' + version + ' · ' + ms + 'ms');
-      return sendJSON(res, 200, {
-        ok: true, version: version, addedAuto: r.added, autoTotal: r.total, addedKeys: r.keys || [],
-        corroborated: (r.corroborated || []).length, deduped: r.skipped || 0,
-        liveCount: data.count, fetchedAt: data.fetchedAt, sourceOk: (data.sources || []).filter(s => s.ok).length,
-        sourceTotal: (data.sources || []).length, ms: ms
-      });
-    } catch (e) {
-      console.log('[' + nowStr() + '] 联网更新新闻失败：' + (e.message || e));
-      return sendJSON(res, 200, { ok: false, err: e.message || '联网更新失败', ms: Date.now() - t0 });
-    } finally {
-      newsRefreshBusy = false;
-    }
+    const out = await runNewsRefresh('manual');
+    return sendJSON(res, 200, out);
+  }
+
+  if (u.pathname === '/api/news/status') {
+    return sendJSON(res, 200, {
+      ok: true, autoRefreshMin: AUTO_REFRESH_MIN, lastRefresh: lastRefresh, store: newsStoreStats(),
+      version: (() => { try { const mm = /"version":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, 'news.js'), 'utf8')); return mm ? mm[1] : ''; } catch (e) { return ''; } })(),
+      liveCachedAt: liveCache ? liveCache.ts : 0
+    });
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -1289,5 +1402,7 @@ server.listen(PORT, HOST, () => {
   console.log('  收录： /api/collected（读取） · POST /api/collect（收录） · POST /api/uncollect（移除）→ ' + COLL_FILE + '（现有 ' + collected.length + ' 条）');
   console.log('  页面： http://' + HOST + ':' + PORT + '/');
   console.log('  目录： ' + ROOT);
+  console.log('  更新： /api/news/refresh（手动）· /api/news/status（状态与来源健康表）');
   console.log('按 Ctrl+C 停止');
+  startAutoRefresh();
 });

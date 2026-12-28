@@ -1,8 +1,8 @@
-# Global News Intelligence Workbench 1.0
+# Global News Intelligence Workbench 1.2
 
 [简体中文](README.md) | **English**
 
-**Global News Intelligence Workbench** is a local-first, open-source news intelligence dashboard. It aggregates **10 Chinese official news sources and 2 GitHub community feeds**, organizes items along four tracks (tech competition, energy & carbon, trade & supply chains, geopolitics), and gives you a hotspot map, daily briefings, live wires, research views and a local collection list. Everything stays on your machine; the network is used only to fetch public sources.
+**Global News Intelligence Workbench** is a local-first, open-source news intelligence dashboard. It aggregates **13 Chinese official news sources and 2 GitHub community feeds (15 total)**, organizes items along four tracks (tech competition, energy & carbon, trade & supply chains, geopolitics), and gives you a hotspot map, daily briefings, live wires, research views and a local collection list. Everything stays on your machine; the network is used only to fetch public sources.
 
 ![license](https://img.shields.io/badge/license-MIT-blue.svg)
 ![node](https://img.shields.io/badge/node-%3E%3D20-339933.svg)
@@ -22,13 +22,14 @@ The UI is primarily in Chinese (zh-CN).
 ## Highlights
 
 - **6 unified workbench sections** — domestic, world, geopolitical hotspots, military, industry and focus tracking — sharing compact cards, filter chips and a full section modal. Opening an item from a section modal shows a stepped detail window with a "← Back to section" button and breadcrumb; Esc steps back one level at a time.
+- **v1.2 freshness upgrade** — auto-ingested items expire after 5 days, hand-written analyses after 7 days, and low-frequency channels (coast guard, Taiwan Strait, diplomacy, defence) after 30 days; expired drafts are archived out of the news feed and can be revealed with the "include old drafts" toggle. Auto items are now shown by default, the header reports recent/today counts and pack version, and a "today's live wires" button shows the day's live count. The server refreshes every 30 minutes on its own; the page checks `/api/news/status` on open and silently pulls a newer pack when needed. Each refresh admits up to 40 items with per-section floors, and follow-up developments are appended as separate items.
 - **Hotspot Map 3.0** — 14 hotspots, auto-coloured with item counts, major shipping routes and 5 key chokepoints; wheel zoom, drag pan and focus.
-- **Daily briefing + live wires** — a daily briefing per track (Markdown export), plus live headlines from 12 official sources refreshed every 3 minutes on the live tab.
+- **Daily briefing + live wires** — a daily briefing per track (Markdown export), plus live headlines from 13 official sources refreshed every 3 minutes on the live tab.
 - **Research views** — risk/source grading, transmission chains, issue threads, tracking lines, and related items with a stated reason.
 - **Local-first** — server binds only to `127.0.0.1`; bookmarks, marks and settings live in local JSON files. No account, no cloud storage, no analytics SDK.
 - **Zero third-party dependencies** — the server uses only the Node.js standard library (Node.js 20+), no `npm install` needed. The frontend is a single HTML file.
 - **Cross-source corroboration** — near-duplicate headlines from different organisations within 48 hours are merged into one item with a "corroborated N" badge; same-source or already-ingested duplicates are skipped. Setting `GITHUB_TOKEN` (or `GH_TOKEN`) raises the GitHub API limit from 60 to 5000 req/h; the token is used in memory only and never written to disk.
-- **Regression-tested** — 258 static assertions and 100 browser end-to-end checks in the repository.
+- **Regression-tested** — 265 static assertions and 105 browser end-to-end checks in the repository.
 
 ## Quick start
 
@@ -47,22 +48,22 @@ Optional npm scripts:
 
 ```bash
 npm start          # same as: node websearch_server.js
-npm run verify     # static regression (258 assertions)
-npm run e2e        # browser E2E (needs the service on 8756 + Edge, 100 checks)
+npm run verify     # static regression (265 assertions)
+npm run e2e        # browser E2E (needs the service on 8756 + Edge, 105 checks)
 npm run health     # read-only data check → health_report.json
 npm run build:news # rebuild news.js
 ```
 
 ## Data sources
 
-**10 official sources**: CCTV News, China News Service, gov.cn, China Earthquake Networks Center, Ministry of Foreign Affairs, Ministry of National Defense, China Military Online, China Military Online (theatre commands), China Coast Guard, and the Taiwan Affairs Office of the State Council. Links for live wires are restricted to these official domains.
+**13 official sources**: CCTV News, China News Service, gov.cn, China Earthquake Networks Center, Ministry of Foreign Affairs, Ministry of National Defense, China Military Online, China Military Online (theatre commands), China Coast Guard, the Taiwan Affairs Office of the State Council, People's Daily Online World, National Bureau of Statistics, and the National Development and Reform Commission. Links for live wires are restricted to these official domains.
 
 **2 GitHub community feeds** (graded C): GitHub Search for active repos in `ai / semiconductor / energy` (API-based, not the Trending page), and releases from 11 key AI / chip / energy repositories. These are labelled as community signals, not official facts, and fall back to the local `github_watch.json` snapshot when the unauthenticated API limit is reached.
 
 ## How it works
 
 - `index.html` — single-file frontend: embedded baseline data, all styles and interactions.
-- `websearch_server.js` — HTTP service using only Node.js built-ins: `/api/live`, `/api/news/refresh`, `/api/article`, `/api/collect`, etc.
+- `websearch_server.js` — HTTP service using only Node.js built-ins: `/api/live`, `/api/news/refresh`, `/api/news/status`, `/api/article`, `/api/collect`, etc. A background loop refreshes the news pack every 30 minutes (`NEWS_AUTO_REFRESH_MIN=0` disables it).
 - `news.js` — merged update pack generated by `make_news_pack.js`; `news_inbox.json` / `news_auto.json` / `views_inbox.json` are the inputs.
 - `verify_workbench.js`, `e2e_workbench.js`, `health_check.js` — regression and health tooling.
 

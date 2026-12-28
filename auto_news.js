@@ -15,9 +15,16 @@ const fs = require('fs');
 const path = require('path');
 
 const AUTO_FILE = 'news_auto.json';
-const AUTO_MAX = 160;          // 自动入包最多保留条数（超出按入列先后淘汰最早的）
-const PER_REFRESH = 14;        // 单次刷新最多新入包条数
+const AUTO_MAX = 420;          // 自动入包最多保留条数（超出按发布日期淘汰最早的，v1.2）
+const PER_REFRESH = 40;        // 单次刷新最多新入包条数（v1.2：14 → 40）
 const FRESH_HOURS = 48;        // 只收近 48 小时的快讯
+const AUTO_KEEP_DAYS = 5;      // 普通自动条目保留天数（按发布日期，v1.2；首页默认只看近 5 天）
+const AUTO_KEEP_DAYS_SLOW = 30; // 低频官方栏目（海警/台海/外交/国防）保留天数
+const KEEP_DAYS_SLOW_CH = ['海警', '台海', '外交', '国防'];
+const CAT_FLOOR = { policy: 10, geo: 6, military: 6, industry: 10 }; // 单次刷新各板块保底条数
+const SRC_CAP_REFRESH = { 'GitHub 社区热榜': 4, 'GitHub 仓库动态': 4, '央视新闻': 12, '中国新闻网': 10, '人民网国际': 8, '中国政府网': 6, '国家发展改革委': 6, '国家统计局': 6 };
+const SRC_CAP_DEFAULT = 10;
+const PROGRESS_RE = /最新|进展|更新|回应|通报|追加|升至|增至|遇难|死亡|受伤|第[一二三四五六七八九十\d]{1,3}(轮|次|批)|新一轮|延长|扩大|升级|重启|恢复|签署|达成|通过|批准|宣布|发表|制裁|禁令|停火|协议|开火|袭击|空袭|发射|试射|谴责|抗议|警告|敦促|取消|推迟|生效/;
 
 const VOCAB = (() => {
   try {
@@ -31,7 +38,7 @@ const REGION_OK = ['中国', '美国', '欧洲', '俄乌', '中东', '东亚', '
 const CAT_CN = { domestic: '国内要闻', policy: '国际新闻', geo: '地缘热点', military: '军事动向', news: '重大新闻', industry: '工业领域' };
 const CH_ELIGIBLE = ['要闻', '国内', '国际', '外交', '国防', '军事', '台海', '海警', '财经', '科技', '政策', '应急', '法治'];
 const CH_SCORE = { 外交: 60, 海警: 58, 台海: 56, 国防: 56, 军事: 52, 政策: 46, 国际: 42, 应急: 40, 要闻: 38, 财经: 30, 科技: 30, 国内: 28, 法治: 24 };
-const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '中国新闻网': 'B', 'GitHub 社区热榜': 'C', 'GitHub 仓库动态': 'C' };
+const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '国家统计局': 'A', '国家发展改革委': 'A', '中国新闻网': 'B', '人民网国际': 'B', 'GitHub 社区热榜': 'C', 'GitHub 仓库动态': 'C' };
 /* 低频官方栏目（海警局 / 台办 / 战区）更新节奏以周计，按 48 小时窗口会永远收不到；
    单独放宽时效窗口：海警 45 天（维权巡航通报按周发布）、台海 21 天、军事 5 天，其余频道仍按 FRESH_HOURS */
 const FRESH_HOURS_CH = { 海警: 24 * 45, 台海: 24 * 21, 军事: 120 };
@@ -39,8 +46,10 @@ const FRESH_HOURS_CH = { 海警: 24 * 45, 台海: 24 * 21, 军事: 120 };
 /* 与情报议题无关的软新闻（体育 / 娱乐 / 文旅 / 生活服务等）一律不入包 */
 const SOFT_RE = /女篮|男篮|足球|女排|男排|乒乓|羽毛|网球|奥运|亚运|联赛|赛季|球队|球员|球迷|夺冠|演唱会|明星|综艺|电影|票房|电视剧|网红|打卡|美食|旅游列车|风景|美图|摄影|侨法|妈祖|乡村行|走进中国乡村|发丝|大奖|赛事|午评|收评|涨停|跌停|个股|盘面|异动|彩票|开奖|体彩|福彩|手游|电竞|动漫|宠物|穿搭|时尚|家居|装修|菜谱|养生|减肥|整形|婚恋|星座|运势|文艺|合影|思念|晚会|书画|观展|演出|纪录片|论坛|座谈会|研讨会|培训班|读书|访谈|学习贯彻|凝心铸魂|出版发行|重要讲话|引发|高度评价|主持例行记者会|专访|署名文章|贺信|回信|双拥|老兵|军营|军嫂|军属|退役军人|国防教育|征文|演讲|知识竞赛|纪念|缅怀|祭扫|奋楫|扬帆竞渡|精神解读|监测兵|强军文化|军史|红色足迹|红军|长征|峥嵘|奋斗强军|锐评|基层行|记者行|子弟兵|军民鱼水|仪仗|军校|文职|往事|回望|走近|故事|评论员|强军论坛|思想理论|党建|党史|主题教育|党风廉政|助农|扶贫|高考|作弊|征文比赛|法治在线|骗局|如何防护|有哪些危害|公众如何|支招|小贴士|一图|海报|微视频|涨知识|提醒|手把手|带你|记者手记|皮肤|保湿|护肤|脱发|失眠|祛|古籍|特藏|文献资源|申办|申遗|夜读|早读|美文|组图|图集|Vlog|vlog|短视频|微视频|直播|纪录片|特别节目|贺岁|新春|节气|民俗|非遗|味道|老字号|探店|游记|攻略|文物|博物馆|展览|造谣|传谣|辟谣|展在|主题展|成就展|新图景|新篇章|新画卷|蹲点|走笔|见闻|游客|灯会|晨光|景致|芦笙|大熊猫|频道|开播|冰雪行|媒体人|志愿服务|大冬会|盛会|欢庆|喜庆|节庆|缤纷|绝美|美景|风光|爆棚|年味|春节|元宵|端午|中秋|重阳|腊八|小年|雪景|花海|樱花|红叶|银杏|荷花|灯展|庙会|游园|联欢|音乐会|戏曲|春晚|村晚|冬运会|运动会|锦标赛|冠军赛|启幕|大会将在|创新发展大会|产业大会|丰收|致富|白菜|卖树|仿真植物|石膏板|一群人|三十年|影视|WPS|不设防|走进|健康|背后：|重新定义|手记|特写|探访|走访|从严管党治党|管党治党|筑牢胜战根基|告别仪式|重温入党|主题党日|党课|政治工作|先进典型|标兵|事迹报告|文艺演出|文艺晚会|强军思想|宣讲团|读书班/;
 
+/* v1.2 软稿补充黑名单：政工/文体/天气/服务类快讯不入包（白名单改为黑名单后的主要闸门） */
+const SOFT_EXTRA_RE = /讲坛|讲堂|人才队伍|组合拳|嫩肩膀|揭短亮丑|天气|气温|晴为主|降雪|降雨|大风|多云|昼夜温差|升温|降温|冰雪经济|冰雪嘉年华|冬捕|渔获|餐桌|机器狗|空地协同|巡检|电子数据取证|取证分析|大赛|挑战赛|开赛|赛场|第一观察|总书记的|时政微纪录|时政新闻眼|央视快评|国际锐评|联播\+|主播说|时政画说|近镜头|时政特稿|时政微|学习进行时|金色相框|时政现场|微纪录|独家视频|十大新闻|十大国际军事新闻|国际军事新闻|解放军报评|回眸|回望2026|向新生长|开渔|休渔|伏季|秋收|春耕|夏粮|丰收节|灯会|秧歌|村超|冰雪季|滑雪|温泉|康养|购物节|消费季|车展|房展|家博会|招聘会|集体婚礼|义诊|献血|禁毒|反诈|办婚礼|开小差|数学城堡|一路闯关|车厘子|老照片|泛黄|周年之际|大量购书|扫描后丢弃|实体书|援纳医疗队|传达学习|专题会议|峰会年会|致信祝贺|致贺|贺信|参访团|台湾青年|两岸企业家峰会|两岸青年|侨界|侨联|致公|欧美同学会|新年心愿|咖啡店主|牛油果|列国鉴|昱见|海声|中餐申遗|申遗|民心|人文交流|民间友好|留学生|留学|青年对话|青年交流|对话会|百货公司|歇业|关店|警方通报|持刀|表彰|先进单位|先进个人|标兵|总台报道|有反馈|一站直达|运行图|车次编码|出行有变化|全民国防教育|国防教育|政治建军|政治整训|讲真话|砺剑锋|丢冠|新干部集训|党性教育|寻根|温暖相伴|奋斗强军|强军论坛|军报记者|专家解读|携手开辟|办实事|长效机制|党委机关|形式主义|检察院|涉军维权|联席会议|出席.{0,16}(活动|论坛|座谈会|交流会|开幕式|闭幕式|嘉年华|研修|参访)/;
 /* 军事/国防频道只有涉战备、演训、装备、防卫政策等硬内容才入包（过滤军史、文艺、政治工作类稿件） */
-const MIL_RE = /军演|演习|演训|训练|导弹|舰艇|舰|航母|战机|军机|维和|护航|边防|海警|国防部|发言人|预算|防卫|装备|武器|火箭|航天|卫星|兵力|战区|集团军|合成旅|联勤|后勤|动员|部队|陆军|海军|空军|火箭军|武警|雷达|电子战|无人/;
+const MIL_RE = /军演|演习|演训|训练|导弹|舰艇|舰|航母|战机|军机|维和|护航|边防|海警|国防部|发言人|预算|防卫|装备|武器|火箭(?!军)|航天|卫星|兵力|战区|集团军|合成旅|联勤|后勤|动员|陆军|海军|空军|武警|雷达|电子战|无人|战备|警巡|巡航|联演|实兵|实弹|靶场|试射|发射|军贸|军工|潜艇|护卫舰|驱逐舰|两栖|登陆|防空|反导|核潜艇|轰炸机|辽宁舰|山东舰|福建舰|东风/;
 /* 国内/要闻/法治频道只收硬新闻（政策、部委、经济数据、科技工程、灾害应急等），避免生活文旅类软稿入包 */
 const HARD_RE = /国务院|中央|部|局|委|办|署|院|会议|部署|政策|规划|意见|方案|办法|条例|规定|通知|标准|审查|监管|发布|印发|出台|实施|启动|建设|开工|建成|投产|通车|下线|贯通|发射|卫星|火箭|技术|研发|突破|首|世界|全国|国家|经济|投资|出口|贸易|产业|制造|装备|能源|电力|电网|新能源|芯片|半导体|算力|人工智能|机器人|汽车|铁路|高铁|港口|航运|航空|航天|灾害|地震|雨雪|冰冻|洪涝|台风|防汛|抗旱|应急|救援|预警|响应|安全|事故|抗议|访问|会晤|会谈|峰会|外交|军事|军演|演习|海警|南海|台海|制裁|关税|股市|A股|央行|利率|汇率|财政|货币|消费|物价|CPI|PPI|就业|医保|粮食|三农|改革|开放|自贸|创新|数据|增长|下降|同比|环比|亿元|万亿|万千瓦|GDP/;
 /* 财经/科技频道只收产业、能源、装备、金融数据等硬内容，过滤企业软文与丰收走访类特写 */
@@ -66,7 +75,10 @@ function titleSim(a, b) {
   const jac = hit / (gx.size + gy.size - hit);
   const lo = Math.min(x.length, y.length), hi = Math.max(x.length, y.length);
   const contain = (x.indexOf(y) >= 0 || y.indexOf(x) >= 0) && lo / hi >= 0.62;
-  return Math.max(jac, contain ? 0.85 : 0);
+  // v1.2：≥12 字的共同前缀（同一主体同一动作）按同事件处理，避免同稿改写标题漏判
+  let pre = 0; while (pre < x.length && pre < y.length && x[pre] === y[pre]) pre++;
+  const prefHit = pre >= 12 ? 0.8 : 0;
+  return Math.max(jac, contain ? 0.85 : 0, prefHit);
 }
 function sameEvent(a, b, tsA, tsB) {
   if (titleSim(a, b) < 0.56) return false;
@@ -196,7 +208,7 @@ function toAutoRaw(it, key) {
   if (!it || !it.title || !/^https?:\/\//i.test(it.url || '')) return null;
   const ch = it.ch || '要闻';
   const title = officialFix(stripTag(it.title).slice(0, 120));
-  if (!title || SOFT_RE.test(title)) return null;
+  if (!title || SOFT_RE.test(title) || SOFT_EXTRA_RE.test(title)) return null;
   const region = pickRegion(title, ch);
   if (REGION_OK.indexOf(region) < 0) return null;
   const cat = pickCat(title, ch, region);
@@ -241,6 +253,8 @@ function toAutoRaw(it, key) {
     auto: 1,
     checkedAt: it.time || dateFull
   };
+  raw.ch = ch;
+  raw.pubTs = Number(it.ts) || 0;
   const subDir = pickSub(title, ch, cat);
   if (subDir) raw.sub = subDir; else if (ch === '政策') raw.sub = '政策法规';
   return raw;
@@ -267,7 +281,7 @@ function saveStore(root, st) {
   fs.renameSync(tmp, file);
 }
 
-/* 从实时快讯中挑选值得入包的条目（未在人工包 / 自动包出现过的、近 48 小时的） */
+/* 从实时快讯中挑选值得入包的条目（未在人工包 / 自动包出现过的、在时效窗内的） */
 function pickCandidates(items, existing, now) {
   const exUrl = existing.urls || new Set(), exTitle = existing.titles || new Set();
   now = now || Date.now();
@@ -276,43 +290,60 @@ function pickCandidates(items, existing, now) {
     if (!it || !it.title || !/^https?:\/\//i.test(it.url || '')) return;
     if (CH_ELIGIBLE.indexOf(it.ch) < 0) return;
     const title = stripTag(it.title);
-    if (title.length < 8 || SOFT_RE.test(title)) return;
+    if (title.length < 8 || SOFT_RE.test(title) || SOFT_EXTRA_RE.test(title)) return;
+    // 官方源默认可入；仅军事/国防频道保留硬军事词门槛（挡军网政工/文艺稿）；其余硬新闻词只作加分
     if ((it.ch === '国防' || it.ch === '军事') && !MIL_RE.test(title)) return;
-    if ((it.ch === '国内' || it.ch === '要闻' || it.ch === '法治') && !HARD_RE.test(title)) return;
-    if ((it.ch === '财经' || it.ch === '科技') && !IND_RE.test(title)) return;
     const u = normUrl(it.url), nt = normTitle(title);
     if (!nt || exUrl.has(u) || exTitle.has(nt)) return;
-    const ts = Number(it.ts) || (it.time ? Date.parse(String(it.time).replace(' ', 'T') + '+08:00') : 0) || 0;
+    let ts = Number(it.ts) || (it.time ? Date.parse(String(it.time).replace(' ', 'T') + '+08:00') : 0) || 0;
+    if (!ts && /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || ''))) ts = Date.parse(it.date + 'T12:00:00+08:00') || 0;
+    if (!ts) return;   // 无发布时间不入包，避免旧稿混入
     // GitHub 社区源：热榜按近 7 日活跃、release 按近 30 日发布抓取，单独放宽窗口；其余源口径不变
     const fh = /^GitHub/.test(String(it.src || '')) ? (24 * 30) : (FRESH_HOURS_CH[it.ch] || FRESH_HOURS);
-    if (ts && now - ts > fh * 3600 * 1000) return;
+    if (now - ts > fh * 3600 * 1000) return;
     const region = pickRegion(title, it.ch), cat = pickCat(title, it.ch, region), risk = pickRisk(title, cat);
     let score = CH_SCORE[it.ch] || 20;
-    // GitHub 社区源是「科技竞争」主线的一手开源信号，优先入包（每批仍受 PER_REFRESH 限制）
-    if (/^GitHub/.test(String(it.src || ''))) score += 45;
+    // GitHub 社区源是「科技竞争」主线的一手开源信号，适度加分（不再压过时政/国际）
+    if (/^GitHub/.test(String(it.src || ''))) score += 18;
+    if (HARD_RE.test(title) || IND_RE.test(title)) score += 8;
+    if (MIL_RE.test(title)) score += 6;
     if (risk === 'high') score += 16; else if (risk === 'mid') score += 6;
     if (region !== '全球' && region !== '其他') score += 5;
     if (it.summary) score += 5;
     if (title.length >= 12) score += 3;
-    out.push({ it: it, nt: nt, u: u, ts: ts, score: score });
+    out.push({ it: it, nt: nt, u: u, ts: ts, score: score, cat: cat, region: region });
   });
   out.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
   return out;
 }
 
-/* 追加：抓取结果 → news_auto.json（原子写），返回 { added, total, keys } */
+function dateAgeDays(mmdd, now) {
+  if (!/^\d{2}-\d{2}$/.test(mmdd || '')) return NaN;
+  const n = new Date((now || Date.now()) + 8 * 3600000);
+  const y = n.getUTCFullYear(), today = Date.UTC(y, n.getUTCMonth(), n.getUTCDate());
+  let t = Date.UTC(y, +mmdd.slice(0, 2) - 1, +mmdd.slice(3, 5));
+  if (t - today > 180 * 86400000) t = Date.UTC(y - 1, +mmdd.slice(0, 2) - 1, +mmdd.slice(3, 5));
+  return Math.floor((today - t) / 86400000);
+}
+function keepDaysOf(raw) {
+  return (raw && raw.ch && KEEP_DAYS_SLOW_CH.indexOf(raw.ch) >= 0) ? AUTO_KEEP_DAYS_SLOW : AUTO_KEEP_DAYS;
+}
+
+/* 追加：抓取结果 → news_auto.json（原子写），返回 { added, total, keys, expired, byCat } */
 function appendFromLive(items, root, opts) {
   root = root || __dirname; opts = opts || {};
+  const now = opts.now || Date.now();
   const st = loadStore(root);
-  // 清理历史自动条目里不符合口径的（口径收紧后自动淘汰）
+  const expired = [];
+  // 清理历史自动条目里不符合口径的 + 按发布日期过期（普通 7 天；海警/台海/外交/国防等低频栏目 30 天）
   st.order = st.order.filter(k => {
     const r = st.items[k];
     if (!r || !r.title || !/^\d{2}-\d{2}$/.test(r.date || '')) { delete st.items[k]; return false; }
     if (!/^u\d{4}lv\d+$/.test(k)) { delete st.items[k]; return false; }
-    if (SOFT_RE.test(r.title)) { delete st.items[k]; return false; }
+    if (SOFT_RE.test(r.title) || SOFT_EXTRA_RE.test(r.title)) { delete st.items[k]; return false; }
     if (r.cat === 'military' && !MIL_RE.test(r.title)) { delete st.items[k]; return false; }
-    if (r.cat === 'domestic' && !HARD_RE.test(r.title)) { delete st.items[k]; return false; }
-    if (r.cat === 'industry' && !IND_RE.test(r.title)) { delete st.items[k]; return false; }
+    const age = dateAgeDays(r.date, now);
+    if (!isFinite(age) || age > keepDaysOf(r)) { delete st.items[k]; expired.push(k); return false; }
     return true;
   });
   const urls = new Set(), titles = new Set();
@@ -355,54 +386,91 @@ function appendFromLive(items, root, opts) {
       addIndex(k, r.title, r.src, stampTs(r.checkedAt || r.date));
     });
   } catch (e) { /* 无更新包时忽略 */ }
-  const cands = pickCandidates(items, { urls: urls, titles: titles }, opts.now || Date.now());
+  const cands = pickCandidates(items, { urls: urls, titles: titles }, now);
   const limit = Math.max(1, Math.min(PER_REFRESH, opts.limit || PER_REFRESH));
   const usedKeys = new Set(Object.keys(st.items));
   try { fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/"((?:d|m|i|g|u|p|ny)\d+[a-z0-9]?)"\s*:\s*\{/g, (m, k) => { usedKeys.add(k); return m; }); } catch (e) {}
-  const addedKeys = [], corroborated = [];
+  // 先按板块保底（国际/地缘/军事/工业不被 GitHub 与要闻挤掉），再按分数补足；单源限流防刷屏
+  const picked = [], pickedSet = new Set(), catCnt = {}, srcCnt = {};
+  function tryPick(c) {
+    if (!c || picked.length >= limit || pickedSet.has(c)) return false;
+    const srcName = c.it.src || '';
+    if ((srcCnt[srcName] || 0) >= (SRC_CAP_REFRESH[srcName] || SRC_CAP_DEFAULT)) return false;
+    picked.push(c); pickedSet.add(c);
+    catCnt[c.cat] = (catCnt[c.cat] || 0) + 1;
+    srcCnt[srcName] = (srcCnt[srcName] || 0) + 1;
+    return true;
+  }
+  Object.keys(CAT_FLOOR).forEach(cat => {
+    for (let i = 0; i < cands.length && (catCnt[cat] || 0) < CAT_FLOOR[cat]; i++) {
+      if (cands[i].cat === cat) tryPick(cands[i]);
+    }
+  });
+  for (let i = 0; i < cands.length && picked.length < limit; i++) tryPick(cands[i]);
+  const addedKeys = [], corroborated = [], addedByCat = {};
   let skipped = 0;
-  for (let i = 0; i < cands.length && addedKeys.length < limit; i++) {
-    const c = cands[i];
+  for (let i = 0; i < picked.length; i++) {
+    const c = picked[i];
     const raw0 = toAutoRaw(c.it, '');
     if (!raw0) continue;
-    // 同事件判定：命中人工包 / 已有自动条目 → 不同源则并入信源（多源印证），同源则去重跳过
+    const srcOrg = orgRoot(c.it.src);
+    // 同事件判定：命中已有条目 → 同源重复直接去重；跨源则并入信源（多源印证）；
+    // v1.2：若为 6 小时后的后续进展（标题相似度 < 0.9 且带进展词），仍新增为独立条目并挂 updOf
     const hitEv = evIndex.find(e => sameEvent(e.title, c.it.title, e.ts, c.ts));
+    let isProgress = false;
     if (hitEv) {
-      const target = st.items[hitEv.key];
-      const srcOrg = orgRoot(c.it.src);
-      const dupOrg = hitEv.src.some(s => orgRoot(s && s.org) === srcOrg);
-      const dupUrl = hitEv.src.some(s => s && s.u && normUrl(s.u) === c.u);
-      if (target && !dupOrg && !dupUrl && (target.corrob || 1) < 6) {
-        target.src.push({ l: SRC_LVL[c.it.src] || 'B', org: c.it.src, ch: '多源印证 · ' + (c.it.ch || '要闻'), u: c.u });
-        target.corrob = (target.corrob || 1) + 1;
-        target.corrobSrc = (target.corrobSrc || [(target.src[0] && target.src[0].org) || srcOrg]).concat(c.it.src);
-        target.snote = String(target.snote || '').replace(/另经 \d+ 家来源互证[^。]*。/, '') +
-          '另经 ' + target.corrob + ' 家来源互证：' + target.corrobSrc.join('、') + '。';
-        hitEv.src = target.src;
-        corroborated.push(hitEv.key);
-      } else skipped++;
-      continue;
+      const sim = titleSim(hitEv.title, c.it.title);
+      const gap = (c.ts && hitEv.ts) ? (c.ts - hitEv.ts) : 0;
+      isProgress = gap >= 6 * 3600 * 1000 && sim < 0.9 && PROGRESS_RE.test(c.it.title);
+      if (!isProgress) {
+        const target = st.items[hitEv.key];
+        const dupOrg = hitEv.src.some(s => orgRoot(s && s.org) === srcOrg);
+        const dupUrl = hitEv.src.some(s => s && s.u && normUrl(s.u) === c.u);
+        if (target && !dupOrg && !dupUrl && (target.corrob || 1) < 6) {
+          target.src.push({ l: SRC_LVL[c.it.src] || 'B', org: c.it.src, ch: '多源印证 · ' + (c.it.ch || '要闻'), u: c.u });
+          target.corrob = (target.corrob || 1) + 1;
+          target.corrobSrc = (target.corrobSrc || [(target.src[0] && target.src[0].org) || srcOrg]).concat(c.it.src);
+          target.snote = String(target.snote || '').replace(/另经 \d+ 家来源互证[^。]*。/, '') +
+            '另经 ' + target.corrob + ' 家来源互证：' + target.corrobSrc.join('、') + '。';
+          hitEv.src = target.src;
+          corroborated.push(hitEv.key);
+        } else skipped++;
+        continue;
+      }
     }
     // key：u + 日期 MMDD + lv + 序号（满足 u\d{4}[a-z0-9]+ 规范，且不与人工包撞 key）
     const dm = raw0.date.replace('-', '');
     let seq = 1, key = '';
     do { key = 'u' + dm + 'lv' + String(seq).padStart(2, '0'); seq++; } while (usedKeys.has(key) || st.items[key]);
     usedKeys.add(key); titles.add(c.nt); urls.add(c.u);
+    if (isProgress && hitEv) {
+      raw0.updOf = hitEv.key;
+      raw0.snote = String(raw0.snote || '') + ' 本条为同一事件后续进展（关联 ' + hitEv.key + '）。';
+    }
     st.items[key] = raw0; st.order.push(key); addedKeys.push(key);
+    addedByCat[raw0.cat] = (addedByCat[raw0.cat] || 0) + 1;
     addIndex(key, raw0.title, raw0.src, c.ts);
   }
-  while (st.order.length > AUTO_MAX) {
-    const old = st.order.shift();
-    delete st.items[old];
+  // 超出上限：按发布日期最早淘汰（而不是入列先后）
+  if (st.order.length > AUTO_MAX) {
+    st.order.sort((a, b) => {
+      const ra = st.items[a], rb = st.items[b];
+      return String((rb && rb.date) || '').localeCompare(String((ra && ra.date) || ''));
+    });
+    while (st.order.length > AUTO_MAX) {
+      const old = st.order.pop();
+      delete st.items[old];
+      expired.push(old);
+    }
   }
-  if (addedKeys.length) {
-    st.updatedAt = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 16);
+  if (addedKeys.length || expired.length) {
+    if (addedKeys.length) st.updatedAt = new Date(now + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
     saveStore(root, st);
   }
-  return { added: addedKeys.length, keys: addedKeys, corroborated: corroborated, skipped: skipped, total: st.order.length };
+  return { added: addedKeys.length, keys: addedKeys, corroborated: corroborated, skipped: skipped, total: st.order.length, expired: expired.length, expiredKeys: expired, byCat: addedByCat };
 }
 
-module.exports = { toAutoRaw, officialFix, titleSim, sameEvent, orgRoot, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, REGION_OK, AUTO_MAX, PER_REFRESH, VOCAB, FRESH_HOURS_CH };
+module.exports = { toAutoRaw, officialFix, titleSim, sameEvent, orgRoot, pickRegion, pickCat, pickRisk, pickTags, pickSub, pickCandidates, appendFromLive, loadStore, saveStore, dateAgeDays, keepDaysOf, REGION_OK, AUTO_MAX, PER_REFRESH, AUTO_KEEP_DAYS, CAT_FLOOR, VOCAB, FRESH_HOURS_CH };
 
 /* 命令行自检：node auto_news.js sample.json [limit] —— 只打印将要入包的条目，不写文件 */
 if (require.main === module) {

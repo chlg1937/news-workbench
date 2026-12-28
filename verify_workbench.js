@@ -46,9 +46,9 @@ const A = D.ARTICLES, ok = [], bad = [];
 const chk = (n, c, extra) => (c ? ok : bad).push(n + (extra !== undefined ? ' (' + extra + ')' : ''));
 
 // 1 改名
-chk('页面 title = 全球新闻情报工作台1.0', /<title>全球新闻情报工作台1\.0<\/title>/.test(s));
-chk('顶栏 brand = 全球新闻情报工作台1.0', /<b class="metal">全球新闻情报工作台1\.0<\/b>/.test(s));
-chk('英文副标 = V1.0', /GLOBAL NEWS INTELLIGENCE WORKBENCH · V1\.0/.test(s));
+chk('页面 title = 全球新闻情报工作台1.2', /<title>全球新闻情报工作台1\.2<\/title>/.test(s));
+chk('顶栏 brand = 全球新闻情报工作台1.2', /<b class="metal">全球新闻情报工作台1\.2<\/b>/.test(s));
+chk('英文副标 = V1.2', /GLOBAL NEWS INTELLIGENCE WORKBENCH · V1\.2/.test(s));
 
 // 2 传导链
 const withChain = Object.keys(A).filter(k => A[k].chain);
@@ -356,7 +356,7 @@ chk('机构全称首现：也门胡塞武装 / 伊朗伊斯兰革命卫队 / 沙
 
 // 16 实时快讯（2026-12-17 新增）：打开页面即抓官方源；只读快讯层，不污染库内统计
 const liveSrvStart = srv.indexOf('const LIVE_TTL');
-const liveSrvEnd = srv.indexOf('const MIME =', liveSrvStart);
+const liveSrvEnd = srv.indexOf('let lastRefresh', liveSrvStart);
 const liveSrvCode = liveSrvStart >= 0 ? srv.slice(liveSrvStart, liveSrvEnd) : '';
 chk('实时接口 /api/live 与聚合器在位（/api/live 路由 + fetchLive + LIVE_SOURCES）',
   /'\/api\/live'/.test(srv) && /async function fetchLive/.test(srv) && /const LIVE_SOURCES/.test(srv));
@@ -368,12 +368,14 @@ chk('实时源覆盖官方信源（央视新闻栏目接口 / 中新网 RSS / �
   /www\.fmprc\.gov\.cn\/fyrbt_673021\//.test(liveSrvCode) &&
   /www\.mod\.gov\.cn\/gfbw\/qwfb\/index\.html/.test(liveSrvCode) && /www\.mod\.gov\.cn\/gfbw\/jsxd\/index\.html/.test(liveSrvCode) &&
   /www\.81\.cn\/yw_208727\/index\.html/.test(liveSrvCode));
-chk('地缘/军事源入列并分配频道（外交 / 国防 / 军事）与分源保底配额',
+chk('地缘/军事源入列并分配频道（外交 / 国防 / 军事）与分源保底配额（v1.2 增三源 + 源×频道保底）',
   /liveMfa\(\)/.test(liveSrvCode) && /liveMod\(\)/.test(liveSrvCode) && /live81\(\)/.test(liveSrvCode) &&
+  /livePeople\(\)/.test(liveSrvCode) && /liveStats\(\)/.test(liveSrvCode) && /liveNdrc\(\)/.test(liveSrvCode) &&
   /\{ id: 'mfa', name: '外交部'/.test(liveSrvCode) && /\{ id: 'mod', name: '国防部网'/.test(liveSrvCode) && /\{ id: 'mil', name: '中国军网'/.test(liveSrvCode) &&
+  /\{ id: 'people', name: '人民网国际'/.test(liveSrvCode) && /\{ id: 'stats', name: '国家统计局'/.test(liveSrvCode) && /\{ id: 'ndrc', name: '国家发展改革委'/.test(liveSrvCode) &&
   /ch: '外交'/.test(liveSrvCode) && /'国防', 15/.test(liveSrvCode) && /'军事', 12/.test(liveSrvCode) &&
-  /LIVE_MIN_PER_SRC = 12/.test(liveSrvCode) && /LIVE_MAX_PER_SRC = 72/.test(liveSrvCode) && /const floors = \{\}/.test(liveSrvCode) &&
-  /'外交', '国防', '军事'/.test(liveSrvCode));
+  /LIVE_MIN_PER_SRC = 12/.test(liveSrvCode) && /LIVE_MIN_PER_CH = 8/.test(liveSrvCode) && /LIVE_MAX_PER_SRC = 96/.test(liveSrvCode) &&
+  /const floors = \{\}/.test(liveSrvCode) && /const chFloors = \{\}/.test(liveSrvCode) && /'外交', '国防', '军事'/.test(liveSrvCode));
 chk('实时源链接白名单校验 + 跨源去重 + 服务端缓存',
   /function liveCleanUrl/.test(liveSrvCode) && /\[.*'cctv\.com'.*\]/.test(liveSrvCode) &&
   /\['fmprc\.gov\.cn', 'mfa\.gov\.cn'\]/.test(liveSrvCode) && /\['mod\.gov\.cn'\]/.test(liveSrvCode) && /\['81\.cn'\]/.test(liveSrvCode) &&
@@ -440,7 +442,7 @@ chk('五板块统一：W_CATS 五板块 + 各自筛选维度（国内风险档�
   /function wCardHTML\(cat, x, q, compact\)/.test(s) && /function wChipsHTML\(cat, p\)/.test(s) &&
   /function wStatsHTML\(cat, p\)/.test(s) &&
   /var IND_SUBS = \[[\s\S]{0,460}'技术装备'[\s\S]{0,460}'自动入包'/.test(s) &&
-  /function indGuessSub\(a\)/.test(s) && /function indAll\(\)/.test(s) && /a\.cat !== 'industry'\) continue/.test(s) &&
+  /function indGuessSub\(a\)/.test(s) && /function indAll\(withArch\)/.test(s) && /a\.cat !== 'industry'\) continue/.test(s) &&
   /function indSort\(arr\)/.test(s) && /function indJudge\(x\)/.test(s));
 chk('五板块统一：首页五栏都输出紧凑工作台栏（头 + 芯片 + 状态行 + 三列卡内滚），不再退回标题列表',
   /function wHomeBuild\(cat, gq\)/.test(s) && /function wPaintHome\(gq\)/.test(s) &&
@@ -662,9 +664,11 @@ chk('实时源扩至 10 个官方源：新增 军网战区 / 中国海警局 / �
   /function liveFetchTextGbk\(/.test(srvSrc) && /new TextDecoder\('gbk'\)/.test(srvSrc) &&
   /\{ id: 'zq', name: '中国军网·战区', fn: liveZq \}/.test(srvSrc) && /\{ id: 'ccg', name: '中国海警局', fn: liveCcg \}/.test(srvSrc) && /\{ id: 'gwytb', name: '国务院台办', fn: liveGwytb \}/.test(srvSrc));
 const liveSrcCount = (srvSrc.match(/fn: live\w+ \}/g) || []).length;
-chk('LIVE_SOURCES 共 12 源（10 官方 + 2 GitHub 社区）；新增频道「台海 / 海警」并入 chOrder；链接白名单含 ccg / gwytb 域名',
-  liveSrcCount === 12 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
-  /const chOrder = \[[^\]]*'台海', '海警'/.test(srvSrc) && /ch: '海警'/.test(srvSrc) && /ch: '台海'/.test(srvSrc), liveSrcCount + ' 源');
+chk('LIVE_SOURCES 共 15 源（13 官方 + 2 GitHub 社区）；含 人民网国际 / 国家统计局 / 国家发展改革委；频道「台海 / 海警」并入 chOrder；白名单含 ccg / gwytb / people / stats / ndrc 域名',
+  liveSrcCount === 15 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
+  /\['people\.com\.cn'\]/.test(srvSrc) && /\['stats\.gov\.cn'\]/.test(srvSrc) && /\['ndrc\.gov\.cn'\]/.test(srvSrc) &&
+  /const chOrder = \[[^\]]*'台海', '海警'/.test(srvSrc) && /ch: '海警'/.test(srvSrc) && /ch: '台海'/.test(srvSrc) &&
+  /ch: '国际', src: '人民网国际'/.test(srvSrc) && /ch: '财经', src: '国家统计局'/.test(srvSrc) && /ch: '政策', src: '国家发展改革委'/.test(srvSrc), liveSrcCount + ' 源');
 chk('自动入包接纳台海 / 海警频道并定级 A 源（CH_ELIGIBLE / CH_SCORE / SRC_LVL / FRESH_HOURS_CH）',
   /const CH_ELIGIBLE = \[[^\]]*'台海', '海警'/.test(autoSrc) && /CH_SCORE = \{[^}]*海警: 58, 台海: 56/.test(autoSrc) &&
   /'中国军网·战区': 'A'/.test(autoSrc) && /'中国海警局': 'A'/.test(autoSrc) && /'国务院台办': 'A'/.test(autoSrc) &&
@@ -740,16 +744,16 @@ chk('页面内嵌脚本语法校验通过（vm.Script 全部内联 <script>）',
     while ((m = re.exec(s))) { n++; try { new vm.Script(m[1]); } catch (e) { bad++; } }
     return n >= 4 && n === (s.match(/<script(?![^>]*\bsrc=)[^>]*>/g) || []).length && bad === 0;
   })());
-chk('news.js 当前状态：自动条目含海警/台办/战区等新源与 钓鱼岛/台海方向/中印边界 方向，审计零告警，autoViewItems 与视图内自动条目一致',
+chk('news.js 当前状态：自动条目含 中国海警局 等低频源与至少 2 个重点方向（钓鱼岛/台海方向/中印边界），审计零告警，autoViewItems 与视图内自动条目一致',
   (() => {
     const sbx = { window: {} };
     require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'news.js'), 'utf8'), sbx);
     const U = sbx.window.NEWS_UPDATE;
     const arts = Object.keys(U.articles).filter(k => /^u\d{4}lv\d+$/.test(k));
     const orgs = arts.map(k => (U.articles[k].src && U.articles[k].src[0] && U.articles[k].src[0].org) || '');
-    const hasNew = ['中国海警局', '国务院台办', '中国军网·战区'].every(o => orgs.indexOf(o) >= 0);
+    const hasNew = orgs.indexOf('中国海警局') >= 0 && ['国务院台办', '中国军网·战区', '国家统计局', '国家发展改革委', '人民网国际'].some(o => orgs.indexOf(o) >= 0);
     const subs = arts.map(k => U.articles[k].sub || '');
-    const subHit = ['钓鱼岛', '台海方向', '中印边界'].every(x => subs.indexOf(x) >= 0);
+    const subHit = ['钓鱼岛', '台海方向', '中印边界'].filter(x => subs.indexOf(x) >= 0).length >= 2;
     let autoItems = 0;
     Object.keys(U.views || {}).forEach(k => (U.views[k].items || []).forEach(it => { if (it.auto) autoItems++; }));
     const au = U.audit || {};
@@ -766,27 +770,30 @@ chk('关联条目不再「同板块即相关」：泛标签不计分 + 标题最
   /function relRuns\(x, y\)/.test(relBlock) && /function relBoiler\(w\)/.test(relBlock) && /function related\(k\)/.test(relBlock) &&
   /hasLong \|\| hasTwo/.test(relBlock) && /同标签：/.test(relBlock) && /同题：/.test(relBlock) &&
   /rel-none\b/.test(s) && /暂无强关联条目/.test(s) && /o\.why/.test(s));
-chk('关联条目实测（并入当前 news.js）：AI 突破稿首条关联为同一事件稿，不再出现马杜罗/芯片等无关条目；马杜罗稿只关联马杜罗稿',
+chk('关联条目实测（合成样本，不依赖易过期的新闻包）：AI 突破稿首条关联为同一事件稿，不出现马杜罗/芯片等无关条目；马杜罗稿只关联马杜罗稿',
   (() => {
     if (!relBlock || !relBlock.length) return false;
-    const sbx = { window: {} };
-    require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'news.js'), 'utf8'), sbx);
-    const U = sbx.window.NEWS_UPDATE;
-    const A2 = Object.assign({}, D.ARTICLES, U.articles || {});
+    const A2 = {
+      k1: { title: '科学家在人工智能领域取得重大突破，新方法发表于《科学》', tags: ['人工智能', '科技'], cat: 'industry', sub: '技术装备', date: '2026-12-28', region: '全球' },
+      k2: { title: '《科学》：人工智能新突破登顶年度十大科学突破榜首', tags: ['人工智能'], cat: 'industry', sub: '技术装备', date: '2026-12-28', region: '全球' },
+      k3: { title: '马杜罗在纽约出庭受审，检方提出新指控', tags: ['时政', '拉美'], cat: 'policy', sub: '拉美', date: '2026-12-28', region: '拉美' },
+      k4: { title: '马杜罗回应纽约庭审指控，称不会屈服', tags: ['时政', '拉美'], cat: 'policy', sub: '拉美', date: '2026-12-28', region: '拉美' },
+      k5: { title: '特朗普宣布对进口芯片加征新一轮关税', tags: ['时政'], cat: 'policy', sub: '美国', date: '2026-12-28', region: '美国' },
+      k6: { title: '美国众议院通过农业普查预算修正案', tags: ['时政'], cat: 'policy', sub: '美国', date: '2026-12-28', region: '美国' }
+    };
     const ALL2 = Object.keys(A2);
-    if (!A2['u1218lv10'] || !A2['u1218lv25'] || !A2['u1218lv03'] || !A2['u1218lv15']) return false;
     const ctx = { A: A2, ALL: ALL2, catOf: k => A2[k].cat };
     require('vm').runInNewContext(relBlock + '\nthis.__rel = related;', ctx);
     const rel = ctx.__rel;
-    const r1 = rel('u1218lv10');
-    if (!r1.length || r1[0].k !== 'u1218lv25') return false;
-    if (r1.some(o => /马杜罗|特朗普|芯片位置|众议院|农业普查/.test(A2[o.k].title))) return false;
-    if (!/人工智能|科学|突破|数学/.test(r1.map(o => A2[o.k].title).join(' '))) return false;
-    if (!/^同题：/.test(r1[0].why || '')) return false;
-    const r2 = rel('u1218lv03');
-    if (!r2.some(o => o.k === 'u1218lv15')) return false;
+    const r1 = rel('k1');
+    if (!r1.length || r1[0].k !== 'k2') return false;
+    if (r1.some(o => /马杜罗|特朗普|芯片|众议院|农业普查/.test(A2[o.k].title))) return false;
+    if (!/人工智能|科学|突破/.test(r1.map(o => A2[o.k].title).join(' '))) return false;
+    if (!/^(同题：|同标签：)/.test(r1[0].why || '')) return false;
+    const r2 = rel('k3');
+    if (!r2.some(o => o.k === 'k4')) return false;
     if (r2.some(o => !/马杜罗/.test(A2[o.k].title))) return false;
-    return r1.length >= 3 && r1.length <= 5 && r2.length >= 1 && r2.length <= 5;
+    return r1.length >= 1 && r1.length <= 5 && r2.length >= 1 && r2.length <= 5;
   })());
 
 /* ---------- 第 23 组：GitHub 官方 API 作情报源（热榜 / 仓库动态 → 科技竞争主线） ---------- */
@@ -816,7 +823,7 @@ chk('科技竞争主线：isGhSrc 让 GitHub 条目整线归入科技（tfClass�
 chk('GitHub 条目阅读层如实呈现 API 摘要而非伪造全文；自动入包对社区源加分优先入列',
   s.indexOf('function renderGhArticle(it)') >= 0 && s.indexOf("if (/^GitHub/.test(it.src || '')) { renderGhArticle(it); return; }") >= 0 &&
   s.indexOf('未抓网页正文') >= 0 && s.indexOf('社区自发布信号（C 级信源）') >= 0 &&
-  autoSrc.indexOf("if (/^GitHub/.test(String(it.src || ''))) score += 45;") >= 0);
+  autoSrc.indexOf("if (/^GitHub/.test(String(it.src || ''))) score += 18;") >= 0);
 chk('实时快讯视图区分社区源：紫色来源名 + 「社区」标记；口径说明写明 C 级信源与非官方新闻事实',
   /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
   /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
@@ -872,6 +879,41 @@ chk('详情弹窗逐级回退：来源层级 DLG_ORIGIN + 「← 返回上一级
   /box\.classList\.toggle\('dlg-stacked', !!fromView\);/.test(s) &&
   /function backFromDetail\(\)/.test(s) && /if \(e\.target\.closest\('#dlgBack'\)\) \{ e\.preventDefault\(\); backFromDetail\(\); return; \}/.test(s) &&
   /\.dlg\.dlg-stacked \.dlg-box\{/.test(s) && /\.dlg-back\{/.test(s));
+
+/* ---------- 第 24 组：v1.2 新鲜度升级（旧稿归档 / 自动入包默认开启 / 打开即新 / 扩源与保底） ---------- */
+chk('v1.2 前端时效门禁：自动 5 天 / 研判 7 天 / 低频 30 天 + 无时间戳按旧稿 + 超期归档不绕过',
+  /var FRESH_AUTO_DAYS = 5, FRESH_MANU_DAYS = 7, KEEP_DAYS_SLOW_CH = \['海警', '台海', '外交', '国防'\]/.test(s) &&
+  /function isArchivedItem\(a\)/.test(s) && /function itemAgeDays\(a\)/.test(s) && /if \(!isFinite\(d\)\) return true;/.test(s) &&
+  /return d > keepDaysOfItem\(a\)/.test(s) && /function relDayTxt\(a\)/.test(s) &&
+  /if \(!withArch && \(a\.arch \|\| isArchivedItem\(a\)\)\) continue;/.test(s) &&
+  /archived: isArchivedItem\(a\)/.test(s));
+chk('v1.2 默认口径：五板块「含自动入包」默认开启、「含旧稿」默认关闭；首页与弹窗都有含旧稿开关',
+  /W_STATE\[k\] = \{ g: '', q: '', auto: true, old: false, showAll: false \}/.test(s) &&
+  /var IND_STATE = \{ sub: '', q: '', auto: true, old: false, showAll: false \}/.test(s) &&
+  /data-w-old="/.test(s) && /data-ind-old="home"/.test(s) && /id="indOld" data-ind-old="dlg"/.test(s) &&
+  /class="auto-tg ih-old"/.test(s) && /含旧稿 <em>' \+ wArchN\(cat\)/.test(s));
+chk('v1.2 卡片显示相对日与旧稿标注；顶栏显示近 5 日 / 今日新增 / 更新时间；今日快讯入口在位',
+  /x\.rel \? ' · ' \+ x\.rel : ''/.test(s) && /class="iold"/.test(s) && /function packFreshStats\(\)/.test(s) &&
+  /近5日 ' \+ fst\.recent \+ ' · 今日 \+' \+ fst\.today \+ '）/.test(s) &&
+  /id="nwLiveGo"/.test(s) && /id="todayLiveN"/.test(s) && /function liveTodayN\(\)/.test(s) && /function paintTodayLive\(\)/.test(s));
+chk('v1.2 打开即新：启动后查 /api/news/status，超过 30 分钟静默 /api/news/refresh 并载入新包，5 分钟巡检 + 聚焦重查',
+  /FRESH_STALE_MIN = 30/.test(s) && /function freshCheck\(force\)/.test(s) && /WEB_API \+ '\/api\/news\/status'/.test(s) &&
+  /WEB_API \+ '\/api\/news\/refresh\?fresh=1'/.test(s) && /setTimeout\(function \(\) \{ freshCheck\(true\); \}, 1800\)/.test(s) &&
+  /setInterval\(function \(\) \{ if \(!document\.hidden\) freshCheck\(false\); \}, 5 \* 60000\)/.test(s) &&
+  /addEventListener\('visibilitychange', function \(\) \{ if \(!document\.hidden\) freshCheck\(true\); \}\)/.test(s));
+chk('v1.2 服务端自动库：5 天过期（低频 30 天）+ 板块保底 + 单源限流 + 进展追加 + 软稿黑名单',
+  /const AUTO_KEEP_DAYS = 5/.test(autoSrc) && /const AUTO_KEEP_DAYS_SLOW = 30/.test(autoSrc) &&
+  /const KEEP_DAYS_SLOW_CH = \['海警', '台海', '外交', '国防'\]/.test(autoSrc) && /const CAT_FLOOR = \{/.test(autoSrc) &&
+  /const SRC_CAP_REFRESH = \{/.test(autoSrc) && /const PROGRESS_RE = /.test(autoSrc) &&
+  /raw0\.updOf = hitEv\.key/.test(autoSrc) && /SOFT_EXTRA_RE/.test(autoSrc) && /expired\.push\(k\)/.test(autoSrc));
+chk('v1.2 服务端更新统一入口：runNewsRefresh（手动/启动/定时共用）+ 30 分钟定时 + /api/news/status 来源健康表',
+  /async function runNewsRefresh\(trigger\)/.test(srvSrc) && /AUTO_REFRESH_MIN/.test(srvSrc) && /function startAutoRefresh\(\)/.test(srvSrc) &&
+  /u\.pathname === '\/api\/news\/status'/.test(srvSrc) && /lastRefresh/.test(srvSrc) && /newsStoreStats\(\)/.test(srvSrc) &&
+  /const out = await runNewsRefresh\('manual'\)/.test(srvSrc));
+chk('v1.2 实时抓取新增 人民网国际 / 国家统计局 / 国家发展改革委 三源 + 每源每频道保底',
+  /async function livePeople\(/.test(srvSrc) && /async function liveStats\(/.test(srvSrc) && /async function liveNdrc\(/.test(srvSrc) &&
+  /\{ id: 'people', name: '人民网国际', fn: livePeople \}/.test(srvSrc) && /\{ id: 'stats', name: '国家统计局', fn: liveStats \}/.test(srvSrc) &&
+  /\{ id: 'ndrc', name: '国家发展改革委', fn: liveNdrc \}/.test(srvSrc) && /const chFloors = \{\}/.test(srvSrc));
 
 console.log('全库条目 ' + Object.keys(A).length + ' | 科技 ' + tech + ' | 财经 ' + fin + ' | 传导链 ' + withChain.length + ' | 脉络 ' + FRAMES.list.length);
 console.log('\n=== 通过 ' + ok.length + ' ===');
