@@ -159,7 +159,7 @@ node e2e_workbench.js           # 100 项通过（需 8756 服务在线、本机
 
 欢迎 Issue 与 PR：新增官方源、改进研判视图、修复抓取适配或补充测试断言都可以。提交前请跑一遍 `node verify_workbench.js` 与 `node e2e_workbench.js`，并保持「内容口径」一节里的严谨性约定。
 
-使用体验、想法与展示：欢迎到 [Discussions](https://github.com/chlg1937/news-workbench/discussions) 交流；也欢迎看看 [v1.0.0 发布帖](https://github.com/chlg1937/news-workbench/discussions/1)。
+使用体验、想法与展示：欢迎到 [Discussions](https://github.com/chlg1937/news-workbench/discussions) 交流；也欢迎看看 [v1.1.1 发布帖](https://github.com/chlg1937/news-workbench/discussions/2) 与 [v1.0.0 发布帖](https://github.com/chlg1937/news-workbench/discussions/1)。
 
 ## 许可证
 
