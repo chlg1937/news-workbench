@@ -22,7 +22,7 @@ const AUTO_KEEP_DAYS = 5;      // 普通自动条目保留天数（按发布日�
 const AUTO_KEEP_DAYS_SLOW = 30; // 低频官方栏目（海警/台海/外交/国防）保留天数
 const KEEP_DAYS_SLOW_CH = ['海警', '台海', '外交', '国防'];
 const CAT_FLOOR = { policy: 10, geo: 6, military: 6, industry: 10 }; // 单次刷新各板块保底条数
-const SRC_CAP_REFRESH = { 'GitHub 社区热榜': 4, 'GitHub 仓库动态': 4, '央视新闻': 12, '中国新闻网': 10, '人民网国际': 8, '中国政府网': 6, '国家发展改革委': 6, '国家统计局': 6 };
+const SRC_CAP_REFRESH = { '央视新闻': 12, '中国新闻网': 10, '人民网国际': 8, '中国政府网': 6, '国家发展改革委': 6, '国家统计局': 6 };
 const SRC_CAP_DEFAULT = 10;
 const PROGRESS_RE = /最新|进展|更新|回应|通报|追加|升至|增至|遇难|死亡|受伤|第[一二三四五六七八九十\d]{1,3}(轮|次|批)|新一轮|延长|扩大|升级|重启|恢复|签署|达成|通过|批准|宣布|发表|制裁|禁令|停火|协议|开火|袭击|空袭|发射|试射|谴责|抗议|警告|敦促|取消|推迟|生效/;
 
@@ -38,7 +38,7 @@ const REGION_OK = ['中国', '美国', '欧洲', '俄乌', '中东', '东亚', '
 const CAT_CN = { domestic: '国内要闻', policy: '国际新闻', geo: '地缘热点', military: '军事动向', news: '重大新闻', industry: '工业领域' };
 const CH_ELIGIBLE = ['要闻', '国内', '国际', '外交', '国防', '军事', '台海', '海警', '财经', '科技', '政策', '应急', '法治'];
 const CH_SCORE = { 外交: 60, 海警: 58, 台海: 56, 国防: 56, 军事: 52, 政策: 46, 国际: 42, 应急: 40, 要闻: 38, 财经: 30, 科技: 30, 国内: 28, 法治: 24 };
-const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '国家统计局': 'A', '国家发展改革委': 'A', '中国新闻网': 'B', '人民网国际': 'B', 'GitHub 社区热榜': 'C', 'GitHub 仓库动态': 'C' };
+const SRC_LVL = { '央视新闻': 'A', '中国政府网': 'A', '中国地震局': 'A', '外交部': 'A', '国防部网': 'A', '中国军网': 'A', '中国军网·战区': 'A', '中国海警局': 'A', '国务院台办': 'A', '国家统计局': 'A', '国家发展改革委': 'A', '中国新闻网': 'B', '人民网国际': 'B' };
 /* 低频官方栏目（海警局 / 台办 / 战区）更新节奏以周计，按 48 小时窗口会永远收不到；
    单独放宽时效窗口：海警 45 天（维权巡航通报按周发布）、台海 21 天、军事 5 天，其余频道仍按 FRESH_HOURS */
 const FRESH_HOURS_CH = { 海警: 24 * 45, 台海: 24 * 21, 军事: 120 };
@@ -139,7 +139,6 @@ function pickRisk(title, cat) {
 }
 function pickTags(title, region, ch, src) {
   const t = String(title || '');
-  const isGh = /^GitHub/.test(String(src || ''));
   const out = [];
   const push = w => { if (w && VOCAB.has(w) && out.indexOf(w) < 0 && out.length < 6) out.push(w); };
   VOCAB_SORTED.forEach(w => { if (out.length < 5 && t.indexOf(w) >= 0) push(w); });
@@ -154,7 +153,6 @@ function pickTags(title, region, ch, src) {
   if (/中印|印度|加勒万/.test(t)) push('中印边界');
   if (/台湾|台海|台独|金门/.test(t)) push('台海');
   if (ch === '财经' || ch === '科技') push('新质生产力');
-  if (isGh) { push('GitHub'); push('开源'); }
   if (out.length < 2) { push('时政'); push('政策法规'); }
   return out.slice(0, 6);
 }
@@ -247,9 +245,7 @@ function toAutoRaw(it, key) {
     ],
     tags: pickTags(title, region, ch, it.src),
     src: [{ l: lvl, org: srcName, ch: '实时快讯 · ' + ch, u: normUrl(it.url) }],
-    snote: /^GitHub/.test(srcName)
-      ? '本条由「更新」联网抓取自动入列，来自 GitHub 官方 API 呈现的社区仓库热榜 / 开发者 release（' + dateFull + '）。社区自发布内容，非官方新闻事实；仅同步原标题与摘要，未作研判，可点开链接核对。'
-      : '本条由「更新」联网抓取自动入列，依据 ' + srcName + ' 于 ' + dateFull + ' 发布的公开报道，链接可核对原文；仅同步标题与摘要，未作研判。',
+    snote: '本条由「更新」联网抓取自动入列，依据 ' + srcName + ' 于 ' + dateFull + ' 发布的公开报道，链接可核对原文；仅同步标题与摘要，未作研判。',
     auto: 1,
     checkedAt: it.time || dateFull
   };
@@ -289,6 +285,7 @@ function pickCandidates(items, existing, now) {
   (items || []).forEach(it => {
     if (!it || !it.title || !/^https?:\/\//i.test(it.url || '')) return;
     if (CH_ELIGIBLE.indexOf(it.ch) < 0) return;
+    if (/^GitHub/.test(String(it.src || ''))) return;   // 仅保留官方科技新闻，不再接收 GitHub 社区热榜 / 仓库动态
     const title = stripTag(it.title);
     if (title.length < 8 || SOFT_RE.test(title) || SOFT_EXTRA_RE.test(title)) return;
     // 官方源默认可入；仅军事/国防频道保留硬军事词门槛（挡军网政工/文艺稿）；其余硬新闻词只作加分
@@ -298,13 +295,10 @@ function pickCandidates(items, existing, now) {
     let ts = Number(it.ts) || (it.time ? Date.parse(String(it.time).replace(' ', 'T') + '+08:00') : 0) || 0;
     if (!ts && /^\d{4}-\d{2}-\d{2}$/.test(String(it.date || ''))) ts = Date.parse(it.date + 'T12:00:00+08:00') || 0;
     if (!ts) return;   // 无发布时间不入包，避免旧稿混入
-    // GitHub 社区源：热榜按近 7 日活跃、release 按近 30 日发布抓取，单独放宽窗口；其余源口径不变
-    const fh = /^GitHub/.test(String(it.src || '')) ? (24 * 30) : (FRESH_HOURS_CH[it.ch] || FRESH_HOURS);
+    const fh = FRESH_HOURS_CH[it.ch] || FRESH_HOURS;
     if (now - ts > fh * 3600 * 1000) return;
     const region = pickRegion(title, it.ch), cat = pickCat(title, it.ch, region), risk = pickRisk(title, cat);
     let score = CH_SCORE[it.ch] || 20;
-    // GitHub 社区源是「科技竞争」主线的一手开源信号，适度加分（不再压过时政/国际）
-    if (/^GitHub/.test(String(it.src || ''))) score += 18;
     if (HARD_RE.test(title) || IND_RE.test(title)) score += 8;
     if (MIL_RE.test(title)) score += 6;
     if (risk === 'high') score += 16; else if (risk === 'mid') score += 6;
@@ -390,7 +384,7 @@ function appendFromLive(items, root, opts) {
   const limit = Math.max(1, Math.min(PER_REFRESH, opts.limit || PER_REFRESH));
   const usedKeys = new Set(Object.keys(st.items));
   try { fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace(/"((?:d|m|i|g|u|p|ny)\d+[a-z0-9]?)"\s*:\s*\{/g, (m, k) => { usedKeys.add(k); return m; }); } catch (e) {}
-  // 先按板块保底（国际/地缘/军事/工业不被 GitHub 与要闻挤掉），再按分数补足；单源限流防刷屏
+  // 先按板块保底（国际/地缘/军事/工业不被要闻挤掉），再按分数补足；单源限流防刷屏
   const picked = [], pickedSet = new Set(), catCnt = {}, srcCnt = {};
   function tryPick(c) {
     if (!c || picked.length >= limit || pickedSet.has(c)) return false;

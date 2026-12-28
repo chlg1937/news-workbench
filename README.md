@@ -4,7 +4,7 @@
 
 **全球新闻情报工作台1.2（Global News Intelligence Workbench v1.2）** — 本地运行、零第三方依赖的开源国际新闻情报工作台。
 
-单文件网页 + 本地 Node 服务：聚合 **13 个官方新闻源 + 2 个 GitHub 社区源（共 15 源）**，按「科技竞争 / 能源碳议程 / 贸易供应链 / 地缘安全」四条主线做常态化监测；带世界热点地图、每日简报、传导链 / 议题脉络、关联条目与「我的收录」。全部数据留在本机，联网只为抓取公开来源。
+单文件网页 + 本地 Node 服务：聚合 **13 个官方新闻源**，按「科技竞争 / 能源碳议程 / 贸易供应链 / 地缘安全」四条主线做常态化监测；带世界热点地图、每日简报、传导链 / 议题脉络、关联条目与「我的收录」。全部数据留在本机，联网只为抓取公开来源。
 
 ![license](https://img.shields.io/badge/license-MIT-blue.svg)
 ![node](https://img.shields.io/badge/node-%3E%3D20-339933.svg)
@@ -35,7 +35,7 @@
 - **工业领域（实验版整合）**：紧凑栏含 8 子类 + 自动入包芯片；点栏头图标 / 标题 / 「全部 N 条 ›」/ 「展开全部」或顶栏「工业领域」芯片，打开共用板块大弹窗 #vdInd：子类筛选、展开全部 / 收起、含自动入包 / 含旧稿开关、本板块关键词搜索（命中高亮），点卡片进统一详情弹窗。原「装备专题」已折成「国内重大创新 / 能源装备」两个子类；原稿未标子类的研判稿按标签实验性归位（旁标 †）。
 - **视图大弹窗**：科技财经 / 简报快讯 / 工业领域以接近全屏的大窗展示，主区域保持原样；科技财经两列（科技线 / 财经线），简报快讯两页签（每日简报 / 实时快讯），工业领域为完整工作台界面；国内 / 国际 / 地缘 / 军事四板块与工业领域共用同一个 #vdInd 板块大弹窗（头图、芯片、页脚随板块切换，弹窗内点其他板块顶栏芯片可直接换板块）。
 - **详情逐级回退**：从板块大弹窗（或追踪台）点开条目详情时，详情窗缩小叠放并显示「← 返回「板块名」」面包屑；点返回或按 Esc 只关详情回到上一级，再按 Esc 才回主页面；从首页直接点开的详情不显示返回条。
-- **联网更新**：页面右上「更新」按钮 → 服务端抓 15 源 → 自动筛稿入包（单次上限 40、板块保底）→ 重写 `news.js` → 页面刷新；服务端每 30 分钟也会自动跑一轮，页面打开时静默校验并载入最新包。
+- **联网更新**：页面右上「更新」按钮 → 服务端抓 13 源 → 自动筛稿入包（单次上限 40、板块保底）→ 重写 `news.js` → 页面刷新；服务端每 30 分钟也会自动跑一轮，页面打开时静默校验并载入最新包。
 - **桌面模式**：Windows 下双击 `工作台.vbs` 以 Edge 应用窗口打开（无地址栏、无标签页）。
 
 ## 快速开始
@@ -66,8 +66,6 @@ Windows 桌面方式：
 
 > 端口可用 `node websearch_server.js 9000` 或环境变量 `PORT` 修改；服务默认只监听 `127.0.0.1`。
 >
-> GitHub 社区源默认匿名访问（60 次/小时，按出口 IP 共享）。如需提额至 5000 次/小时，可设置环境变量 `GITHUB_TOKEN`（或 `GH_TOKEN`，任意只读细粒度令牌即可），例如 PowerShell：`$env:GITHUB_TOKEN="github_pat_xxx"; node websearch_server.js`。令牌只在进程内存中使用，不写入仓库、快照或日志；不设置时自动沿用缓存 / `github_watch.json` 快照降级。
-
 ## 数据源
 
 ### 官方源（13 个）
@@ -76,25 +74,18 @@ Windows 桌面方式：
 
 频道：要闻 / 滚动 / 国内 / 国际 / 外交 / 国防 / 军事 / 台海 / 海警 / 财经 / 科技 / 社会 / 法治 / 政策 / 应急。快讯链接只允许落在上述官方域名内。
 
-### GitHub 社区源（2 个，C 级信源）
-
-- **GitHub 社区热榜**：通过 `api.github.com` Search API 查主题 `ai / semiconductor / energy` 内近 7 日有提交、按星标数排序的仓库（API 口径，不是官方 Trending 页面）。
-- **GitHub 仓库动态**：11 个 AI / 芯片 / 能源重点仓库的 releases（近 30 日），如 vllm、transformers、pytorch、claude-code、triton、cutlass、llvm、rocBLAS、pvlib、EnergyPlus。
-
-两类均只取 github.com 链接，标题带领域，摘要明示「社区自发布、非官方新闻事实」，归入「科技竞争」主线作观察信号。热榜缓存 30 分钟、releases 缓存 4 小时；未认证的 GitHub API 限额为 60 次/小时，额度不足时沿用 `github_watch.json` 快照降级。
-
 ## 工作原理
 
 ```
 news_inbox.json（人工深度稿） ─┐
 news_auto.json（自动入包）  ───┼─ make_news_pack.js ─ news.js ─ 页面启动自动并入
 views_inbox.json（观察矩阵） ───┘
-API 实时快讯（15 源）────────── auto_news.js（appendFromLive）── news_auto.json
+API 实时快讯（13 源）────────── auto_news.js（appendFromLive）── news_auto.json
 ```
 
 - **页面**（`index.html`）是单文件应用：内置深度库基线（`window.DATA`）与全部样式和交互逻辑；启动后自动载入 `news.js` 更新包并按模式渲染。
 - **服务**（`websearch_server.js`）只使用 Node 内置模块：
-  - `GET /api/live` 聚合 15 源实时快讯（分源 + 源×频道保底、单源上限）；
+  - `GET /api/live` 聚合 13 源实时快讯（分源 + 源×频道保底、单源上限）；
   - `GET /api/news/refresh?fresh=1` 抓取 → 自动入包（过期清理 / 板块保底 / 进展追加）→ 调用生成器重写 `news.js`；服务端每 30 分钟自动执行一轮；
   - `GET /api/news/status` 最近刷新状态、来源健康表与自动库日期分布；
   - `GET /api/article` 按官方源白名单抓取正文；`/api/collect` 等接口维护「我的收录」。
@@ -117,7 +108,6 @@ API 实时快讯（15 源）────────── auto_news.js（append
 | `health_check.js` | 只读数据体检 → `health_report.json` |
 | `verify_workbench.js` | 静态回归脚本（数据级 + 代码级断言） |
 | `e2e_workbench.js` | 端到端回归（Edge headless + CDP 驱动真实页面） |
-| `github_watch.json` | GitHub 社区源磁盘快照（API 限额 / 重启时降级用） |
 | `collected.json` | 「我的收录」本地数据 |
 | `工作台.vbs` / `start_websearch_hidden.vbs` / `启动联网检索服务.bat` | Windows 启动器 |
 | `workbench.ico` | 程序图标 |
@@ -132,33 +122,32 @@ API 实时快讯（15 源）────────── auto_news.js（append
 
 - 信源如实（机构名与链接归属一致）、一条一事、译名与用字按官方表述、字段显式、数字带时点与口径、事实与表态 / 预测分开写；**宁可少收不收，也不降门槛凑数**。
 - 地名与称呼按官方表述（如「中国台湾地区」「台湾地区领导人」、外国领导人首次出现「职务＋国名＋姓名」、机构用全称）；`verify_workbench.js` 有专门断言守卫。
-- 实时快讯来自官方源直连，**未经人工核编**，不替代研判结论；GitHub 条目一律标注社区源与 C 级信源。
+- 实时快讯来自官方源直连，**未经人工核编**，不替代研判结论。
 
 ## 测试与回归
 
 ```bash
 node make_news_pack.js          # 重建 news.js
 node --check news.js
-node verify_workbench.js        # 258 项通过
-node e2e_workbench.js           # 100 项通过（需 8756 服务在线、本机 Edge）
+node verify_workbench.js        # 263 项通过
+node e2e_workbench.js           # 105 项通过（需 8756 服务在线、本机 Edge）
 ```
 
 - 端到端脚本默认在常见安装路径查找 Edge，可用环境变量 `EDGE_PATH` 指定浏览器可执行文件；可用 `TEST_URL` 覆盖被测地址。
-- 端到端流程中的「更新」步骤会真实重写 `news.js` / `news_auto.json` / `collected.json` / `github_watch.json`；如果工作区有未提交的自定义数据，测完请自行还原（例如 `git checkout -- news.js news_auto.json collected.json github_watch.json`）。
+- 端到端流程中的「更新」步骤会真实重写 `news.js` / `news_auto.json` / `collected.json`；如果工作区有未提交的自定义数据，测完请自行还原（例如 `git checkout -- news.js news_auto.json collected.json`）。
 
 ## 已知限制
 
 - 启动器（`.vbs` / `.bat`）与桌面 `--app` 模式面向 Windows；核心页面与服务本身只依赖 Node.js，可在其他系统运行（手动执行 `node websearch_server.js`）。
 - 桌面模式是 Edge 应用窗口，不是打包的独立可执行文件。
 - 便携包里的 Node.js 运行时仅随 Release 附件分发（`runtime/` 已被 `.gitignore` 忽略），其许可证见包内 `runtime\LICENSE-node.txt`。
-- 未设置 `GITHUB_TOKEN` 时 GitHub API 为匿名 60 次/小时（按出口 IP 共享），调试期频繁重启可能触发限额，此时以缓存 / `github_watch.json` 快照降级；设置只读令牌可提额至 5000 次/小时。
-- 官方站点改版会导致个别源抓取失败；`/api/live` 会如实返回每个源的 `ok / n`，页面实时快讯视图展示十二源状态。
+- 官方站点改版会导致个别源抓取失败；`/api/live` 会如实返回每个源的 `ok / n`，页面实时快讯视图展示十三源状态。
 - 仓库内自带的新闻样本数据仅用于演示界面与回归测试，不是实时新闻服务。
 
 ## 数据与版权声明
 
 - **代码**（页面、服务、脚本、样式）以 MIT 许可证开源，见 [LICENSE](LICENSE)。
-- **新闻样本内容**（`news.js`、`news_inbox.json`、`news_auto.json`、`DATA_governed.json`、`views_inbox.json`、`collected.json`、`health_report.json` 等）摘自官方媒体与政府网站的公开报道，或来自 GitHub 公开 API，**版权归原发布方所有**，收录于此仅为演示与测试；不代表本项目立场，也不构成任何研判结论或投资建议。如需商用或公开发布衍生产品，请自行清空或替换为已获授权的数据，并遵守来源网站的服务条款与 robots 约定。
+- **新闻样本内容**（`news.js`、`news_inbox.json`、`news_auto.json`、`DATA_governed.json`、`views_inbox.json`、`collected.json`、`health_report.json` 等）摘自官方媒体与政府网站的公开报道，**版权归原发布方所有**，收录于此仅为演示与测试；不代表本项目立场，也不构成任何研判结论或投资建议。如需商用或公开发布衍生产品，请自行清空或替换为已获授权的数据，并遵守来源网站的服务条款与 robots 约定。
 - 页面中的外链仅指向来源网站原文；抓取失败或无正文时页面不会伪造全文。
 
 ## 参与贡献

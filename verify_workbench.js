@@ -402,7 +402,7 @@ const liveRenderBlock = (() => { const a = s.indexOf('function liveItemHTML('), 
 chk('实时快讯只读隔离：不写入 A / K / ALL（不改库内条数与栏目统计）',
   liveRenderBlock.length > 500 && !/\bA\[/.test(liveRenderBlock) && !/\bK\[/.test(liveRenderBlock) && !/ALL(FULL)?\.push/.test(liveRenderBlock));
 chk('实时快讯条目不伪造评级（无 lvl/risk 标签，按官方源原标题/时间/来源展示）',
-  /class="lvch"/.test(liveRenderBlock) && /class="lvsrc'/.test(liveRenderBlock) && /class="lvtime"/.test(liveRenderBlock) &&
+  /class="lvch"/.test(liveRenderBlock) && /class="lvsrc"/.test(liveRenderBlock) && /class="lvtime"/.test(liveRenderBlock) &&
   !/lvCls\(|risk|RISK|tfTag/.test(liveRenderBlock));
 chk('实时快讯条目可读全文并一键收进「我的收录」（collectLive → /api/collect）',
   /artCur\.live/.test(s) && /function collectLive\(/.test(s) && /function collectLive[\s\S]{0,1400}\/api\/collect/.test(s) &&
@@ -664,8 +664,8 @@ chk('实时源扩至 10 个官方源：新增 军网战区 / 中国海警局 / �
   /function liveFetchTextGbk\(/.test(srvSrc) && /new TextDecoder\('gbk'\)/.test(srvSrc) &&
   /\{ id: 'zq', name: '中国军网·战区', fn: liveZq \}/.test(srvSrc) && /\{ id: 'ccg', name: '中国海警局', fn: liveCcg \}/.test(srvSrc) && /\{ id: 'gwytb', name: '国务院台办', fn: liveGwytb \}/.test(srvSrc));
 const liveSrcCount = (srvSrc.match(/fn: live\w+ \}/g) || []).length;
-chk('LIVE_SOURCES 共 15 源（13 官方 + 2 GitHub 社区）；含 人民网国际 / 国家统计局 / 国家发展改革委；频道「台海 / 海警」并入 chOrder；白名单含 ccg / gwytb / people / stats / ndrc 域名',
-  liveSrcCount === 15 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
+chk('LIVE_SOURCES 共 13 源（全部官方源，已移除 GitHub 社区热榜 / 仓库动态）；含 人民网国际 / 国家统计局 / 国家发展改革委；频道「台海 / 海警」并入 chOrder；白名单含 ccg / gwytb / people / stats / ndrc 域名',
+  liveSrcCount === 13 && /\['ccg\.gov\.cn'\]/.test(srvSrc) && /\['gwytb\.gov\.cn'\]/.test(srvSrc) &&
   /\['people\.com\.cn'\]/.test(srvSrc) && /\['stats\.gov\.cn'\]/.test(srvSrc) && /\['ndrc\.gov\.cn'\]/.test(srvSrc) &&
   /const chOrder = \[[^\]]*'台海', '海警'/.test(srvSrc) && /ch: '海警'/.test(srvSrc) && /ch: '台海'/.test(srvSrc) &&
   /ch: '国际', src: '人民网国际'/.test(srvSrc) && /ch: '财经', src: '国家统计局'/.test(srvSrc) && /ch: '政策', src: '国家发展改革委'/.test(srvSrc), liveSrcCount + ' 源');
@@ -796,39 +796,24 @@ chk('关联条目实测（合成样本，不依赖易过期的新闻包）：AI 
     return r1.length >= 1 && r1.length <= 5 && r2.length >= 1 && r2.length <= 5;
   })());
 
-/* ---------- 第 23 组：GitHub 官方 API 作情报源（热榜 / 仓库动态 → 科技竞争主线） ---------- */
-chk('GitHub 社区源：走 api.github.com（网页端本机不可达），Search API 热榜 + releases 动态，缓存与限额降级齐备',
-  srvSrc.indexOf("GH_API = 'https://api.github.com'") >= 0 && /async function liveGhTrend\(\)/.test(srvSrc) && /async function liveGhReleases\(\)/.test(srvSrc) &&
-  /topic: 'ai', min: 5000/.test(srvSrc) && /topic: 'semiconductor', min: 1000/.test(srvSrc) && /topic: 'energy', min: 1000/.test(srvSrc) &&
-  /\+ ' pushed:>' \+ since/.test(srvSrc) &&
-  /\/releases\?per_page=3/.test(srvSrc) && /GH_TREND_TTL = 30 \* 60 \* 1000/.test(srvSrc) && /GH_REL_TTL = 4 \* 60 \* 60 \* 1000/.test(srvSrc) &&
-  /github_watch\.json/.test(srvSrc) && /function ghSaveSnap\(/.test(srvSrc) && /GH_NOISE_RE/.test(srvSrc) &&
-  /\{ id: 'ghtrend', name: 'GitHub 社区热榜', fn: liveGhTrend \}/.test(srvSrc) && /\{ id: 'ghrel', name: 'GitHub 仓库动态', fn: liveGhReleases \}/.test(srvSrc));
-chk('GitHub 条目如实标注：src 为社区源、ch=科技、retitle 带领域、链接仅 github.com、摘要声明非官方新闻事实',
-  /src: 'GitHub 社区热榜'/.test(srvSrc) && /src: 'GitHub 仓库动态'/.test(srvSrc) &&
-  /ch: '科技', src: 'GitHub 社区热榜'/.test(srvSrc) && /ch: '科技', src: 'GitHub 仓库动态'/.test(srvSrc) &&
-  /GitHub 社区热榜｜' \+ cfg\.cat/.test(srvSrc) && /GitHub 仓库动态｜' \+ g\.repo\.cat/.test(srvSrc) &&
-  /ghUrl\(x\.html_url, 'github\.com'\)/.test(srvSrc) && /ghUrl\(x\.html_url, 'github\.com'\)/.test(srvSrc) &&
-  /非官方发布、非新闻事实/.test(srvSrc) && /开发者自发布，非官方新闻事实/.test(srvSrc));
-chk('自动入包接纳 GitHub 社区源：定级 C、标签含 GitHub / 开源、时效窗单独放宽、snote 明示社区自发布',
-  /'GitHub 社区热榜': 'C'/.test(autoSrc) && /'GitHub 仓库动态': 'C'/.test(autoSrc) &&
-  /if \(isGh\) \{ push\('GitHub'\); push\('开源'\); \}/.test(autoSrc) &&
-  /24 \* 30\) : \(FRESH_HOURS_CH\[it\.ch\] \|\| FRESH_HOURS\)/.test(autoSrc) &&
-  /社区自发布内容，非官方新闻事实/.test(autoSrc) &&
-  (() => { const t = JSON.parse(fs.readFileSync(path.join(__dirname, 'tag_vocab.json'), 'utf8')).tags; return ['GitHub', '芯片', 'GPU', 'LLM', '能源'].every(w => t.indexOf(w) >= 0); })());
-chk('科技竞争主线：isGhSrc 让 GitHub 条目整线归入科技（tfClass）并优先进入简报科技线（briefLineOf）',
-  /function isGhSrc\(a\)/.test(s) && /if \(isGhSrc\(a\)\) return 'tech';/.test(s) &&
-  /GitHub\|开源仓库\|LLM\|GPU\|推理引擎\|社区热榜\|仓库动态/.test(s) &&
-  /GitHub 官方 API 呈现的社区热榜 \/ 开发者 release（C 级信源/.test(s));
-chk('GitHub 条目阅读层如实呈现 API 摘要而非伪造全文；自动入包对社区源加分优先入列',
-  s.indexOf('function renderGhArticle(it)') >= 0 && s.indexOf("if (/^GitHub/.test(it.src || '')) { renderGhArticle(it); return; }") >= 0 &&
-  s.indexOf('未抓网页正文') >= 0 && s.indexOf('社区自发布信号（C 级信源）') >= 0 &&
-  autoSrc.indexOf("if (/^GitHub/.test(String(it.src || ''))) score += 18;") >= 0);
-chk('实时快讯视图区分社区源：紫色来源名 + 「社区」标记；口径说明写明 C 级信源与非官方新闻事实',
-  /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
-  /\.lvitem \.m \.lvsrc\.gh\{color:#C9A6FF\}/.test(s) && /\.lvitem \.m \.ghTag\{/.test(s) &&
-  s.indexOf("/^GitHub/.test(it.src || '') ? ' gh' : ''") >= 0 && /<em class="ghTag">社区<\/em>/.test(s) &&
-  /官方源 \+ 社区源 · 未人工核编/.test(s) && /C 级信源/.test(s) && /非官方新闻事实/.test(s));
+/* ---------- 第 23 组：已移除 GitHub 社区热榜 / 仓库动态（科技财经只保留官方科技新闻） ---------- */
+chk('服务端已移除 GitHub 社区源：不再注册 ghtrend / ghrel，不请求 api.github.com，不读写 github_watch.json',
+  !/GitHub/i.test(srvSrc) && !/api\.github\.com/.test(srvSrc) && !/liveGhTrend|liveGhReleases|GH_TOKEN|github_watch/.test(srvSrc));
+chk('自动入包拒收 GitHub 社区源：无 C 级 GitHub 定级 / 无社区加分 / 无 30 天放宽窗，pickCandidates 显式剔除',
+  /if \(\/\^GitHub\/\.test\(String\(it\.src \|\| ''\)\)\) return;/.test(autoSrc) &&
+  !/'GitHub 社区热榜': 'C'/.test(autoSrc) && !/score \+= 18/.test(autoSrc) && !/24 \* 30\) : /.test(autoSrc) &&
+  !/isGh/.test(autoSrc) && !/GitHub 社区热榜｜/.test(autoSrc));
+chk('前端已移除 GitHub 专属渲染：无 isGhSrc / ghTag / lvsrc.gh / renderGhArticle / GitHub 社区口径',
+  !/GitHub/i.test(s) && !/renderGhArticle|isGhSrc|ghTag|lvsrc\.gh|社区源/.test(s));
+chk('数据层已清空 GitHub 社区条目：news_auto.json、news.js、tag 词不再含 GitHub 社区源条目',
+  (() => {
+    const st = JSON.parse(fs.readFileSync(path.join(__dirname, 'news_auto.json'), 'utf8'));
+    const bad = Object.keys(st.items).filter(k => {
+      const x = st.items[k];
+      return (x.src || []).some(z => /GitHub/i.test((z && z.org) || '')) || /GitHub/.test(x.title || '');
+    });
+    return bad.length === 0 && !fs.existsSync(path.join(__dirname, 'github_watch.json')) && !/GitHub/.test(fs.readFileSync(path.join(__dirname, 'news.js'), 'utf8'));
+  })());
 
 /* ---------- 第 23 组：v1.1 跨源互证 / 相似标题去重 + GitHub Token 可选提额 ---------- */
 chk('v1.1 跨源互证：标题 2-gram 相似度 + 数字签名 + 48h 时间窗，宁可不合并也不错合',
@@ -866,10 +851,8 @@ chk('v1.1 互证 / 去重写实单测：跨源同题并入主条目 src+corrob�
       return x && x.corrob === 2 && x.src.length === 2 && x.corrobSrc.indexOf('央视新闻') >= 0 && /另经 2 家来源互证/.test(x.snote) && /未作研判/.test(x.secs[1][1]);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   })());
-chk('v1.1 GitHub Token 可选提额：GITHUB_TOKEN/GH_TOKEN 仅内存 Bearer，不写文件，无令牌沿用匿名降级',
-  /const GH_TOKEN = String\(process\.env\.GITHUB_TOKEN \|\| process\.env\.GH_TOKEN \|\| ''\)\.trim\(\);/.test(srvSrc) &&
-  /if \(GH_TOKEN\) GH_HEADERS\.Authorization = 'Bearer ' \+ GH_TOKEN;/.test(srvSrc) &&
-  /headers: GH_HEADERS/.test(srvSrc));
+chk('v1.1 GitHub Token 机制随 GitHub 源一并移除：服务端不再含 GITHUB_TOKEN / GH_HEADERS 逻辑',
+  !/GITHUB_TOKEN|GH_TOKEN|GH_HEADERS/.test(srvSrc));
 
 chk('详情弹窗逐级回退：来源层级 DLG_ORIGIN + 「← 返回上一级」按钮 + 面包屑 + 叠层样式',
   /var DLG_ORIGIN = null;/.test(s) &&
