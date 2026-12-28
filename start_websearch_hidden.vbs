@@ -20,6 +20,18 @@ Function ResolveNode()
   If fso.FileExists(pf & "\nodejs\node.exe") Then ResolveNode = pf & "\nodejs\node.exe" : Exit Function
   la = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%")
   If fso.FileExists(la & "\Programs\nodejs\node.exe") Then ResolveNode = la & "\Programs\nodejs\node.exe" : Exit Function
+  ' Fallback: Node bundled with WorkBuddy (newest version folder)
+  Dim wbRoot, ver, best
+  wbRoot = sh.ExpandEnvironmentStrings("%USERPROFILE%") & "\.workbuddy\binaries\node\versions"
+  best = ""
+  If fso.FolderExists(wbRoot) Then
+    For Each ver In fso.GetFolder(wbRoot).SubFolders
+      If fso.FileExists(ver.Path & "\node.exe") Then
+        If ver.Name > best Then best = ver.Name
+      End If
+    Next
+    If best <> "" Then ResolveNode = wbRoot & "\" & best & "\node.exe" : Exit Function
+  End If
 End Function
 
 ' 1) Already running? Exit quietly (only one instance on the port).
