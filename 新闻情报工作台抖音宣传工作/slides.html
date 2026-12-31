@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>全球新闻情报工作台 1.2 · 抖音宣传图（1080×1920）</title>
+<style>
+  :root{
+    --bg:#061019; --ink:#eef4f8; --muted:#adbfce; --dim:#8399ab;
+    --teal:#7ce0d2; --gold:#f0bf70; --line:rgba(160,200,220,.2);
+    --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",system-ui,sans-serif;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,"Courier New",monospace;
+    --num:"Bahnschrift","DIN Alternate","Arial Narrow","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#000}
+  .slide{
+    position:relative; display:none; width:1080px; height:1920px; overflow:hidden;
+    background:
+      radial-gradient(900px 720px at 92% -4%, rgba(98,214,196,.15), transparent 62%),
+      radial-gradient(820px 620px at -8% 34%, rgba(233,180,95,.10), transparent 60%),
+      #061019;
+    color:var(--ink); font-family:var(--sans);
+  }
+  .slide.on{display:block}
+  .slide.dark::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(180,220,240,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(180,220,240,.04) 1px, transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:linear-gradient(#000 0%, transparent 78%);
+    mask-image:linear-gradient(#000 0%, transparent 78%);
+  }
+  .wrap{position:absolute; inset:0; z-index:2; padding:76px 84px 132px; display:flex; flex-direction:column}
+  .brandrow{display:flex; align-items:center; justify-content:space-between; flex:none}
+  .brand{display:flex; align-items:center; gap:14px; font-size:28px; font-weight:700; letter-spacing:.01em}
+  .brand .v{font-family:var(--mono); font-size:21px; font-weight:600; color:var(--gold); border:1px solid rgba(240,191,112,.45); padding:3px 11px; border-radius:999px; margin-left:2px}
+  .pagenum{font-family:var(--mono); font-size:24px; letter-spacing:.08em; color:var(--dim)}
+  .mark{width:38px; height:38px; flex:none}
+  .mark .sq{fill:none; stroke:var(--gold); stroke-width:1.8}
+  .mark .cir{fill:none; stroke:var(--teal); stroke-width:1.5}
+  .mark .dot{fill:var(--gold)}
+  .main{flex:1; display:flex; flex-direction:column; justify-content:center; min-height:0}
+  .foot{display:flex; justify-content:space-between; align-items:center; font-size:24px; color:var(--dim); letter-spacing:.02em; flex:none}
+  .foot b{font-weight:600; color:var(--muted)}
+  .disc{flex:none; font-size:19px; line-height:1.5; color:#90a6b6; letter-spacing:.01em; margin-bottom:9px}
+  .light .disc{color:#5b6a75}
+
+  .eyebrow{display:inline-flex; align-items:flex-start; gap:12px; font-size:27px; font-weight:700; letter-spacing:.1em; color:var(--teal); margin:0 0 22px}
+  .eyebrow::before{content:""; width:11px; height:11px; border-radius:50%; background:currentColor; margin-top:9px; flex:none}
+  h1{margin:0; font-size:112px; line-height:1.14; font-weight:900; letter-spacing:-.02em}
+  h2{margin:0; font-size:92px; line-height:1.16; font-weight:900; letter-spacing:-.015em}
+  h3{margin:0; font-weight:800}
+  .gold{color:var(--gold)}
+  .teal{color:var(--teal)}
+
+  /* ---------- S1 cover ---------- */
+  .s1 .eyebrow{margin-top:26px}
+  .s1 .lead{font-size:33px; line-height:1.55; color:#c4d5e1; margin:26px 0 0; font-weight:500}
+  .shotbig{margin-top:38px; border-radius:24px; overflow:hidden; border:1px solid rgba(160,200,220,.28); background:#08131f; box-shadow:0 26px 54px -28px rgba(0,0,0,.9)}
+  .shotbig img{display:block; width:100%; height:auto}
+  .stat3{display:flex; gap:16px; margin-top:30px}
+  .stat3 div{flex:1; display:flex; align-items:baseline; gap:12px; padding:20px 24px; border:1px solid var(--line); border-radius:20px; background:rgba(10,26,40,.7)}
+  .stat3 b{font-family:var(--num); font-size:58px; line-height:1; color:var(--gold); font-weight:700}
+  .stat3 span{font-size:25px; color:var(--muted)}
+
+  /* ---------- S2 light ---------- */
+  .slide.light{
+    background:
+      radial-gradient(900px 640px at 92% -6%, #fdf7e9, transparent 62%),
+      radial-gradient(760px 620px at -6% 40%, #f6ecd8, transparent 60%),
+      #f1eadd;
+    color:#132330;
+  }
+  .slide.light::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(40,60,70,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(40,60,70,.035) 1px, transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:linear-gradient(#000, transparent 80%);
+    mask-image:linear-gradient(#000, transparent 80%);
+  }
+  .light .brand{color:#132330}
+  .light .brand .v{color:#8a5a1a; border-color:rgba(138,90,26,.45)}
+  .light .pagenum, .light .foot{color:#5b6a75}
+  .light .mark .sq{stroke:#9d6a22}
+  .light .mark .cir{stroke:#228779}
+  .light .mark .dot{fill:#9d6a22}
+  .light .eyebrow{color:#8a5a1a}
+  .s2 h2{font-size:94px}
+  .pains{margin-top:40px; display:flex; flex-direction:column; gap:18px}
+  .pain{display:flex; gap:26px; align-items:flex-start; background:#fbf8f0; border:1px solid #ddd2bd; border-radius:28px; padding:28px 30px 26px; box-shadow:0 16px 30px -26px rgba(50,40,20,.55)}
+  .pain .n{font-family:var(--num); font-size:44px; font-weight:700; color:#9d6a22; line-height:1.1; min-width:68px}
+  .pain h3{font-size:39px; line-height:1.25; margin:0 0 8px}
+  .pain p{margin:0; font-size:27px; line-height:1.5; color:#485762}
+  .turn{margin-top:38px; font-size:42px; font-weight:800; line-height:1.45; color:#132330}
+  .turn .hl{background:linear-gradient(180deg, transparent 58%, rgba(226,165,62,.62) 58%); padding:0 4px}
+
+  /* ---------- S3 ---------- */
+  .s3 h2{font-size:86px}
+  .lead2{font-size:31px; line-height:1.62; color:#bccdd9; margin:22px 0 0; font-weight:500; max-width:900px}
+  .chips{display:flex; flex-wrap:wrap; gap:11px 11px; margin-top:26px}
+  .chip{font-size:25px; padding:10px 18px; border-radius:999px; border:1px solid var(--line); background:rgba(13,33,49,.72); color:#d6e4ee; line-height:1.3}
+  .chip.hl{border-color:rgba(240,191,112,.55); color:var(--gold)}
+  .tracks{display:flex; flex-wrap:wrap; gap:10px 12px; margin-top:24px; align-items:center}
+  .tracks .label{font-size:25px; color:var(--dim); margin-right:2px}
+  .tracks .t{font-size:27px; font-weight:700; color:var(--teal); padding:8px 16px; border-radius:12px; background:rgba(98,214,196,.1); border:1px solid rgba(124,224,210,.32)}
+  .shotstrip{margin-top:28px; border-radius:22px; overflow:hidden; border:1px solid var(--line); height:280px; background:#08131f}
+  .shotstrip img{display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%}
+
+  /* ---------- S4 ---------- */
+  .s4 h2{font-size:88px}
+  .featgrid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:32px}
+  .feat{padding:25px 26px 23px; border:1px solid var(--line); border-radius:24px; background:rgba(11,28,43,.72); min-height:214px}
+  .feat .ftag{display:inline-block; font-family:var(--mono); font-size:20px; letter-spacing:.04em; color:var(--gold); margin-bottom:10px}
+  .feat h3{font-size:35px; line-height:1.3; margin-bottom:8px}
+  .feat p{margin:0; font-size:25px; line-height:1.55; color:var(--muted)}
+  .shotstrip2{margin-top:20px; border-radius:22px; overflow:hidden; border:1px solid var(--line); height:320px; background:#08131f}
+  .shotstrip2 img{display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%}
+
+  /* ---------- S5 ---------- */
+  .s5 h2{font-size:104px}
+  .freshlist{margin-top:32px; display:flex; flex-direction:column; gap:16px}
+  .fresh{display:flex; gap:24px; align-items:flex-start; padding:24px 28px; border:1px solid var(--line); border-radius:24px; background:rgba(11,30,45,.72)}
+  .fresh .num{font-family:var(--num); font-size:42px; font-weight:700; color:var(--gold); line-height:1.12; min-width:90px}
+  .fresh h3{font-size:35px; margin-bottom:5px}
+  .fresh p{margin:0; font-size:26px; line-height:1.5; color:var(--muted)}
+  .freshnote{display:flex; align-items:center; gap:14px; margin-top:22px; font-size:27px; color:var(--teal); font-weight:700; letter-spacing:.02em}
+
+  /* ---------- S6 ---------- */
+  .s6 h2{font-size:88px}
+  .stats4{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:32px}
+  .stats4 div{padding:22px 18px; border:1px solid var(--line); border-radius:20px; background:rgba(11,28,43,.72)}
+  .stats4 b{display:block; font-family:var(--num); font-size:64px; line-height:1.05; color:var(--teal); font-weight:700}
+  .stats4 span{display:block; font-size:22px; color:var(--muted); margin-top:9px; line-height:1.35}
+  .checks{list-style:none; margin:26px 0 0; padding:0; display:flex; flex-direction:column; gap:12px}
+  .checks li{display:flex; align-items:flex-start; gap:14px; font-size:29px; line-height:1.5; color:#dbe7f0; font-weight:500}
+  .checks li::before{content:"✓"; flex:none; width:36px; height:36px; border-radius:50%; background:rgba(124,224,210,.14); border:1px solid rgba(124,224,210,.5); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--teal); margin-top:5px}
+  .terminal{margin-top:26px; border:1px solid var(--line); border-radius:18px; padding:20px 26px; background:rgba(4,11,18,.86); font-family:var(--mono); font-size:26px; line-height:1.6; color:#d5e3ee}
+  .terminal .p{color:var(--gold); margin-right:10px}
+  .terminal .dim{color:var(--dim)}
+
+  /* ---------- S7 ---------- */
+  .s7 .eyebrow{margin-top:10px}
+  .s7 h2{font-size:96px}
+  .repo{font-family:var(--mono); font-size:82px; font-weight:700; color:var(--gold); letter-spacing:-.02em; margin-top:6px; line-height:1.16; word-break:break-word}
+  .urlline{font-family:var(--mono); font-size:29px; color:var(--teal); margin-top:14px; word-break:break-all}
+  .cta-list{margin-top:34px; display:flex; flex-direction:column; gap:12px}
+  .cta-row{display:flex; gap:16px; align-items:center; padding:20px 26px; border:1px solid var(--line); border-radius:20px; background:rgba(11,28,43,.7)}
+  .cta-row .k{font-size:24px; color:var(--dim); width:118px; flex:none}
+  .cta-row .v{font-size:29px; font-weight:600; color:#e9f1f7; line-height:1.45; word-break:break-word}
+  .cta-row .v small{display:block; font-size:24px; color:var(--muted); font-weight:400; margin-top:3px}
+  .profile-row{display:flex; align-items:center; gap:16px; margin-top:30px}
+  .profile-row img{width:74px; height:74px; border-radius:50%; border:2px solid rgba(240,191,112,.65); object-fit:cover; flex:none}
+  .profile-row .who{font-size:30px; font-weight:700; color:#e9f1f7; line-height:1.35}
+  .profile-row .who small{display:block; font-size:25px; font-weight:500; color:var(--gold); margin-top:2px}
+  .endline{margin:24px 0 0; font-size:30px; color:var(--muted); line-height:1.55}
+</style>
+</head>
+<body>
+
+<!-- ============ 01 COVER ============ -->
+<section class="slide dark s1 on" id="s1">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">01 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">开源 · 本地运行 · 零第三方依赖</p>
+      <h1>13 个官方新闻源<br>被我装进了<br>一个<span class="gold">本地工作台</span>。</h1>
+      <p class="lead">打开，就是今天的情报。不用注册，数据只留在你的电脑。</p>
+      <div class="shotbig"><img src="assets/workbench-v1.2-safe.png" alt="全球新闻情报工作台 1.2 界面（地图区域已隐藏）"></div>
+      <div class="stat3">
+        <div><b>13</b><span>官方新闻源</span></div>
+        <div><b>0</b><span>第三方依赖</span></div>
+        <div><b>MIT</b><span>开源免费</span></div>
+      </div>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 02 PAIN ============ -->
+<section class="slide light s2" id="s2">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">02 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">为什么做它</p>
+      <h2>每天追新闻，<br>你是不是也这样？</h2>
+      <div class="pains">
+        <div class="pain"><span class="n">01</span><div><h3>一打开，就是十几个网页</h3><p>关掉就不想再看，真正重要的消息埋在标签页里。</p></div></div>
+        <div class="pain"><span class="n">02</span><div><h3>想回看，收藏的链接早找不到了</h3><p>收藏夹越存越满，却从来不会打开第二次。</p></div></div>
+        <div class="pain"><span class="n">03</span><div><h3>热点榜推什么，就看什么</h3><p>被推荐流牵着走，没有自己的判断和节奏。</p></div></div>
+      </div>
+      <p class="turn">所以我做了一个<span class="hl">本地工作台</span>——</p>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 03 WHAT ============ -->
+<section class="slide dark s3" id="s3">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">03 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">01 / 它是什么</p>
+      <h2>13 个官方新闻源，<br>装进一个本地工作台</h2>
+      <p class="lead2">不是随便抓取的聚合站：只抓官方公开来源，按四条主线整理成可研判的情报。</p>
+      <div class="chips">
+        <span class="chip">央视新闻</span><span class="chip">中国新闻网</span><span class="chip">中国政府网</span><span class="chip">中国地震局</span><span class="chip">外交部</span><span class="chip">国防部网</span><span class="chip">中国军网</span><span class="chip">中国军网·战区</span><span class="chip">中国海警局</span><span class="chip">国务院台办</span><span class="chip hl">人民网国际</span><span class="chip hl">国家统计局</span><span class="chip hl">国家发展改革委</span>
+      </div>
+      <div class="tracks">
+        <span class="label">四条主线</span>
+        <span class="t">科技竞争</span><span class="t">能源碳议程</span><span class="t">贸易供应链</span><span class="t">地缘安全</span>
+      </div>
+      <div class="shotstrip"><img src="assets/workbench-cards.png" alt="工作台下半部分：六栏紧凑工作台与新闻卡片"></div>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 04 FEATURES ============ -->
+<section class="slide dark s4" id="s4">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">04 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">02 / 打开能看到什么</p>
+      <h2>不是新闻列表，<br>是一张情报桌面。</h2>
+      <div class="featgrid">
+        <div class="feat"><span class="ftag">HOTSPOT MAP 3.0</span><h3>14 个热点，自动着色</h3><p>带海运航线与 5 个关键通道，支持缩放平移。</p></div>
+        <div class="feat"><span class="ftag">SIX COLUMNS</span><h3>六栏同构，一屏总览</h3><p>国内 · 国际 · 地缘 · 军事 · 工业 · 聚焦追踪。</p></div>
+        <div class="feat"><span class="ftag">BRIEFING &amp; LIVE</span><h3>每日简报 + 实时快讯</h3><p>简报可导出 Markdown，快讯分频道、可读全文。</p></div>
+        <div class="feat"><span class="ftag">RESEARCH VIEW</span><h3>传导链 · 议题脉络</h3><p>关联条目写明理由；不做无来由的「猜你喜欢」。</p></div>
+      </div>
+      <div class="shotstrip2"><img src="assets/workbench-cards.png" alt="工作台下半部分：六栏紧凑工作台"></div>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 05 FRESHNESS ============ -->
+<section class="slide dark s5" id="s5">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">05 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">v1.2 新鲜度升级</p>
+      <h2>打开，<span class="teal">就是新的。</span></h2>
+      <div class="freshlist">
+        <div class="fresh"><span class="num">30′</span><div><h3>每 30 分钟自动刷新</h3><p>服务启动即抓一轮；页面打开时自动校验并静默载入最新数据。</p></div></div>
+        <div class="fresh"><span class="num">3 档</span><div><h3>「今日 / 昨日 / N 日前」直接标在卡片上</h3><p>每条新闻的时间一眼可见，旧稿另有「旧稿」标记。</p></div></div>
+        <div class="fresh"><span class="num">归档</span><div><h3>超期旧稿自动撤出新闻流</h3><p>不再被旧闻刷屏；点一下「含旧稿」随时回看。</p></div></div>
+        <div class="fresh"><span class="num">健康</span><div><h3>来源健康表，一眼看到哪个源没更新</h3><p>每个源的成功数、条数与错误，都列在 /api/news/status。</p></div></div>
+      </div>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 06 TECH ============ -->
+<section class="slide dark s6" id="s6">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">06 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">给技术党 · 也给在意隐私的人</p>
+      <h2>零第三方依赖，<br>只监听本机。</h2>
+      <div class="stats4">
+        <div><b>0</b><span>第三方依赖</span></div>
+        <div><b>1</b><span>个单文件前端</span></div>
+        <div><b>265</b><span>项静态断言</span></div>
+        <div><b>105</b><span>项端到端检查</span></div>
+      </div>
+      <ul class="checks">
+        <li>服务端只用 Node.js 内置模块，不用 npm install</li>
+        <li>无账号、无云端、无统计 SDK；数据存本机 JSON</li>
+        <li>只监听 127.0.0.1，联网只为抓公开来源</li>
+        <li>MIT 开源，代码可查、可改、可自部署</li>
+      </ul>
+      <div class="terminal"><span class="p">›</span>node websearch_server.js<br><span class="dim">→</span> http://127.0.0.1:8756/</div>
+    </div>
+    <div class="foot"><span><b>@chlg1937</b> · 开源 MIT</span><span>GitHub · news-workbench</span></div>
+  </div>
+</section>
+
+<!-- ============ 07 CTA ============ -->
+<section class="slide dark s7" id="s7">
+  <div class="wrap">
+    <div class="brandrow">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect class="sq" x="2.2" y="2.2" width="27.6" height="27.6" rx="8"/><circle class="cir" cx="16" cy="16" r="7.4"/><circle class="dot" cx="16" cy="16" r="2.7"/></svg>
+        <span>全球新闻情报工作台</span><span class="v">v1.2</span>
+      </div>
+      <span class="pagenum">07 / 07</span>
+    </div>
+    <div class="main">
+      <p class="eyebrow">免费开源 · MIT</p>
+      <h2>想试试？<br>GitHub 搜：</h2>
+      <div class="repo">news-workbench</div>
+      <div class="urlline">github.com/chlg1937/news-workbench</div>
+      <div class="cta-list">
+        <div class="cta-row"><span class="k">项目主页</span><div class="v">chlg1937.github.io/news-workbench</div></div>
+        <div class="cta-row"><span class="k">Windows</span><div class="v">免安装便携包 · 34.6 MB<small>解压双击就能用，内置 Node.js 24 运行时</small></div></div>
+        <div class="cta-row"><span class="k">也可以</span><div class="v">Node.js 20+ 源码运行<small>node websearch_server.js</small></div></div>
+      </div>
+      <div class="profile-row">
+        <img src="assets/avatar-fusion-orb-1k.png" alt="@chlg1937 头像">
+        <div class="who">@chlg1937<small>点个 ⭐ 就是最大的支持</small></div>
+      </div>
+      <p class="endline">项目持续更新中；用着有问题、有想法，欢迎来 GitHub 提 Issue。</p>
+    </div>
+    <div class="foot"><span><b>全球新闻情报工作台 1.2</b></span><span>感谢看到这里</span></div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var slides = document.querySelectorAll('.slide');
+    function show() {
+      var n = parseInt((location.hash || '#1').slice(1), 10) || 1;
+      slides.forEach(function (s, i) { s.classList.toggle('on', i === n - 1); });
+      window.scrollTo(0, 0);
+    }
+    var disc = '演示数据 · 新闻版权归原发布方 · 与各官方媒体无关联 · 不构成投资建议';
+    slides.forEach(function (s) {
+      var f = s.querySelector('.foot');
+      if (f && !s.querySelector('.disc')) {
+        var el = document.createElement('div');
+        el.className = 'disc';
+        el.textContent = disc;
+        f.parentNode.insertBefore(el, f);
+      }
+    });
+    window.addEventListener('hashchange', show);
+    show();
+  })();
+</script>
+</body>
+</html>
